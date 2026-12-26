@@ -11,7 +11,7 @@ fastapi==0.119.1
 uvicorn[standard]==0.35.0
 SQLAlchemy==2.0.58
 httpx==0.28.1
-python-multipart==0.0.34
+python-multipart==0.0.37
 
 # ------------------------------------------------------------------ 文档解析
 # 只处理文本层：这四类库负责 office / pdf 的结构化读取，扫描件交 OCR 单独处理。
