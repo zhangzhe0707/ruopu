@@ -1,0 +1,21 @@
+/** 知识库与文档工作台。 */
+export default {
+  'knowledge.upload': '上传文档',
+  'knowledge.empty': '还没有文档',
+  'knowledge.emptyHint': '支持 md / txt / pdf / docx / xlsx / pptx',
+  'knowledge.search': '检索',
+  'knowledge.blocks': '正文',
+  'knowledge.tables': '表格',
+  'knowledge.metadata': '元数据',
+  'knowledge.versions': '版本',
+  'knowledge.quality': '质量',
+  'knowledge.imports': '导入任务',
+  'knowledge.locate': '在原文中定位',
+  'knowledge.ocr': '扫描件走 OCR 识别',
+  'knowledge.searchLabel': '知识库检索',
+  'knowledge.titleHint': '留空时记为「未命名文档」',
+  'knowledge.indexNote': '索引说明',
+  'knowledge.retryIndex': '补齐索引',
+  'knowledge.retryQueued': '已排入后台索引，进度可在详情里查看',
+  'knowledge.retryFailed': '排入索引失败',
+} as const

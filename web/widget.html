@@ -1,0 +1,57 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <meta http-equiv="Content-Security-Policy" content="default-src 'self'; style-src 'self' 'unsafe-inline'" />
+    <title>内嵌对话</title>
+    <style>
+      html,
+      body {
+        margin: 0;
+        height: 100%;
+        background: var(--c-bg);
+      }
+      .widget {
+        display: flex;
+        flex-direction: column;
+        height: 100%;
+        padding: var(--sp-4);
+        gap: var(--sp-3);
+      }
+      .widget__log {
+        flex: 1;
+        overflow: auto;
+        display: flex;
+        flex-direction: column;
+        gap: var(--sp-2);
+        font-size: var(--fs-sm);
+        color: var(--c-text-dim);
+      }
+      .widget__msg {
+        max-width: 85%;
+        padding: var(--sp-2) var(--sp-3);
+        border-radius: var(--r-2);
+        background: var(--c-surface);
+        border: 1px solid var(--c-line);
+      }
+      .widget__msg--user {
+        align-self: flex-end;
+        background: var(--c-accent-wash);
+        border-color: var(--c-accent-border);
+      }
+      .widget__hint {
+        color: var(--c-text-mute);
+      }
+      .widget__composer {
+        display: flex;
+        gap: var(--sp-2);
+        align-items: center;
+      }
+    </style>
+  </head>
+  <body>
+    <div id="widget-root"></div>
+    <script type="module" src="/src/embed/main.ts"></script>
+  </body>
+</html>

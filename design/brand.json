@@ -1,0 +1,8 @@
+{
+  "productName": "Ruopu",
+  "tagline": "多租户 Agent 控制台",
+  "accent": "#3d5afe",
+  "accentHover": "#2f49e0",
+  "accentPress": "#2740c4",
+  "accentWash": "rgba(61, 90, 254, 0.07)"
+}

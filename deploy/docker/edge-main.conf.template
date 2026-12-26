@@ -1,0 +1,50 @@
+# TLS 终止层（租户端）。由 scripts/deploy_up.sh 渲染成 deploy/edge-rendered/default.conf
+# 后整目录挂进容器的 /etc/nginx/conf.d。
+#
+# 为什么在宿主机渲染、而不是用 nginx 镜像的 envsubst 模板机制：
+# 私有化形态不装运营台，需要「少一个 server 块」；envsubst 只能替换变量，
+# 不能条件性地删掉一段配置。渲染成最终文件后，两种形态各自只有该有的监听。
+#
+# 占位符：__SERVER_NAME__、__TLS_PORT__
+
+# 80 端口只做跳转，避免明文入口被当成可用入口
+server {
+    listen 80;
+    server_name __SERVER_NAME__;
+    return 301 https://__SERVER_NAME__:__TLS_PORT__$request_uri;
+}
+
+server {
+    listen 443 ssl;
+    server_name __SERVER_NAME__;
+
+    ssl_certificate     /etc/nginx/tls/fullchain.pem;
+    ssl_certificate_key /etc/nginx/tls/privkey.pem;
+    ssl_protocols TLSv1.2 TLSv1.3;
+    ssl_session_cache shared:SSL:10m;
+    ssl_session_timeout 10m;
+
+    add_header Strict-Transport-Security "max-age=31536000" always;
+    add_header X-Content-Type-Options nosniff always;
+    add_header X-Frame-Options SAMEORIGIN always;
+    add_header Referrer-Policy strict-origin-when-cross-origin always;
+
+    client_max_body_size 64m;
+
+    location /api/ {
+        proxy_pass http://backend:8080;
+        proxy_http_version 1.1;
+        proxy_set_header Host $host;
+        proxy_set_header X-Real-IP $remote_addr;
+        proxy_set_header X-Forwarded-For $proxy_add_x_forwarded_for;
+        proxy_set_header X-Forwarded-Proto https;
+        proxy_buffering off;
+        proxy_read_timeout 300s;
+    }
+
+    location / {
+        proxy_pass http://web:80;
+        proxy_set_header Host $host;
+        proxy_set_header X-Forwarded-Proto https;
+    }
+}

@@ -1,0 +1,11 @@
+blank_issues_enabled: false
+contact_links:
+  - name: 项目官网与文档
+    url: https://zhangzhe0707.github.io/ruopu/
+    about: 先看官网、快速开始与文档索引
+  - name: 安全漏洞（私密报告）
+    url: https://github.com/zhangzhe0707/ruopu/security/advisories/new
+    about: 请勿在公开 issue 中披露漏洞
+  - name: 商业授权与 SLA 咨询
+    url: https://github.com/zhangzhe0707/ruopu/issues/new?template=commercial.yml
+    about: 开源核心 + 商业版双许可、长期支持与定制交付

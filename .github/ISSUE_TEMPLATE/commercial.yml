@@ -1,0 +1,31 @@
+name: 商业授权咨询
+description: 咨询「开源核心 + 商业版」双许可、SLA、长期支持或定制交付
+body:
+  - type: markdown
+    attributes:
+      value: |
+        本 issue 是公开的。请只填写非保密信息，**不要**贴密钥、客户数据、报价底价或合同细节；正式沟通会转到私下渠道。
+  - type: input
+    id: org
+    attributes:
+      label: 公司 / 组织
+      placeholder: 公司或团队名称（可写「暂不公开」）
+  - type: dropdown
+    id: need
+    attributes:
+      label: 想咨询什么
+      options:
+        - 商业版模块授权
+        - 长期支持（LTS）与 SLA
+        - 私有化交付与合规评估
+        - 定制开发 / 集成
+        - 其他
+    validations:
+      required: true
+  - type: textarea
+    id: scenario
+    attributes:
+      label: 使用场景
+      description: 部署形态（private / saas）、规模、合规要求或希望解决的问题
+    validations:
+      required: true

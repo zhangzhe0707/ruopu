@@ -1,0 +1,6 @@
+/* 运营端只补充页面级骨架，颜色与表面全部来自共享令牌。 */
+
+.ops-body {
+  background-color: var(--c-bg);
+  color: var(--c-text);
+}
