@@ -1,0 +1,8 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 180 48" role="img" aria-label="Ruopu">
+  <rect width="40" height="40" x="4" y="4" rx="11" fill="#101828"/>
+  <g fill="none" stroke="#ffffff" stroke-width="2" stroke-linecap="round" opacity="0.92">
+    <path d="M16 11v26M24 11v26M32 11v26M11 16h26M11 24h26M11 32h26"/>
+  </g>
+  <rect x="20" y="20" width="8" height="8" rx="1.8" fill="#3D5AFE"/>
+  <text x="54" y="31" fill="#0b1220" font-family="IBM Plex Sans, Noto Sans SC, Segoe UI, sans-serif" font-size="22" font-weight="700" letter-spacing="-0.5">Ruopu</text>
+</svg>

@@ -1,0 +1,33 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>页面不存在 — Ruopu</title>
+  <meta name="theme-color" content="#f4f6fa">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <script>
+    (function () {
+      try {
+        var saved = localStorage.getItem('ruopu-site-theme');
+        if (!saved) saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', saved);
+      } catch (error) {}
+    })();
+  </script>
+</head>
+<body>
+  <main id="main" class="not-found">
+    <div class="container">
+      <p class="code">404 · NOT FOUND</p>
+      <h1>这条路径没有搭出格子。</h1>
+      <p>页面可能已经移动，或者链接写错了。回到首页，或从文档门户继续。</p>
+      <div class="hero-actions" style="justify-content:center;">
+        <a class="btn btn-primary" href="./">返回首页</a>
+        <a class="btn btn-ghost" href="docs.html">文档门户</a>
+      </div>
+    </div>
+  </main>
+</body>
+</html>

@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://zhangzhe0707.github.io/ruopu/sitemap.xml
