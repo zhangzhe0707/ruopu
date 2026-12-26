@@ -2,4 +2,4 @@
 #
 # 与 requirements.txt 的 psycopg 保持同一版本：两处写不同版本时，镜像里最终装哪个
 # 取决于安装顺序，是那种「本地好好的、容器里行为不同」的典型来源。
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10

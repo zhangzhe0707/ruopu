@@ -22,7 +22,7 @@ python-pptx==1.0.2
 
 # ------------------------------------------------------------------ 生产依赖
 # PostgreSQL 驱动（生产 DATABASE_URL=postgresql+psycopg://…）；SQLite 开发模式不需要
-psycopg[binary]==3.3.9
+psycopg[binary]==3.3.10
 # OIDC 身份源：services/oidc.py 顶层 import jwt，缺它会直接启动失败；
 # [crypto] 带进 cryptography，用于验 RS256/ES256 签名与 JWKS 解析
 PyJWT[crypto]==2.15.1
