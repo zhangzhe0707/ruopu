@@ -121,10 +121,14 @@ LLM_BASE_URL=https://api.example.com/v1     # OpenAI 兼容，含 /v1
 LLM_API_KEY=sk-...
 LLM_MODEL=your-model-name
 LLM_EMBEDDING_MODEL=your-embedding-model    # 可选；填了才走真实向量，否则回落关键词
+LLM_INPUT_PRICE_PER_1K=0.002                # 可选参考价（元/1K），用于费用折算
+LLM_OUTPUT_PRICE_PER_1K=0.008
 ```
 
 重启后端后 `POST /api/diagnostics/model/probe` 返回 `mode=live`；对话 `channel` 从 `stub` 变成 `dsh`。
 三项不配齐时以桩通道启动，可用于离线演示，但**不能作为交付证据**。
+费用折算只使用你显式配置的单价，不会猜测供应商价格；不填时页面标为「未定价」，
+租户在「用量与费用」里登记的单价优先。
 
 Windows 开发机上如果凭据放在用户环境变量里，也可以不写进 `.env`：把 `LLM_BASE_URL` /
 `LLM_API_KEY` 留空，后端会回退到 `HAIMACLOUD_API_HOST` / `HAIMACLOUD_API_Key`

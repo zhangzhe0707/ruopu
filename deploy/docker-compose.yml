@@ -83,6 +83,9 @@ services:
       LLM_API_KEY: ${LLM_API_KEY:-}
       LLM_MODEL: ${LLM_MODEL:-}
       LLM_EMBEDDING_MODEL: ${LLM_EMBEDDING_MODEL:-}
+      LLM_INPUT_PRICE_PER_1K: ${LLM_INPUT_PRICE_PER_1K:-}
+      LLM_OUTPUT_PRICE_PER_1K: ${LLM_OUTPUT_PRICE_PER_1K:-}
+      LLM_PRICE_CURRENCY: ${LLM_PRICE_CURRENCY:-CNY}
       # 嵌入可单独指向另一家服务：公网 DeepSeek 只有 chat、没有 /embeddings。
       # 留空则沿用 LLM_BASE_URL / LLM_API_KEY。
       EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}

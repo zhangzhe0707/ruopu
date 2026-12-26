@@ -90,6 +90,9 @@ def _prepare(tmp_path: Path, monkeypatch: pytest.MonkeyPatch, sales_mode: str) -
     monkeypatch.delenv("LLM_API_KEY", raising=False)
     monkeypatch.delenv("LLM_MODEL", raising=False)
     monkeypatch.delenv("LLM_EMBEDDING_MODEL", raising=False)
+    monkeypatch.delenv("LLM_INPUT_PRICE_PER_1K", raising=False)
+    monkeypatch.delenv("LLM_OUTPUT_PRICE_PER_1K", raising=False)
+    monkeypatch.delenv("LLM_PRICE_CURRENCY", raising=False)
     # Windows 开发机常用用户环境变量提供真实模型凭据（LLM_* 的兜底别名）：
     # 不清掉的话，离线用例会静默打到真实上游并消耗额度。
     monkeypatch.delenv("HAIMACLOUD_API_HOST", raising=False)

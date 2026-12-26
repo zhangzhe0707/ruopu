@@ -90,6 +90,10 @@ GitHub Actions 的 `e2e-ui` 作业跑 4 条 Playwright 关键交互（登录、�
 本地等价命令是 `bash scripts/e2e_ui.sh`；CI 无系统 Edge，用 `E2E_CHANNEL=` 切到自带 Chromium。
 需要外部依赖的测试（Docker 沙箱、OCR、真实模型、OIDC）不在 CI 内，按需用 `scripts/` 下的专项脚本运行。
 
+本地 OIDC 复测用 `scripts/oidc_verify.py`；Dex 的 issuer 为 `http://127.0.0.1:5556/dex`，
+`staticClients` 必须使用 `id: ruopu`、`secret: ruopu-dev-secret`（旧 Lattice 名称不再识别），
+否则换取 token 与受众校验会按预期返回 401。测试配置只放本地临时目录，不入库。
+
 ### 黄金用例集
 
 ```bash

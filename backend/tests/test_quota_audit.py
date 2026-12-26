@@ -86,6 +86,43 @@ def test_cost_summary_uses_model_price(client):
     assert summary["total_cost"] == pytest.approx(4.0, rel=1e-6)
 
 
+def test_cost_summary_uses_platform_reference_price_when_tenant_has_none(client, monkeypatch):
+    from types import SimpleNamespace
+
+    from app.services import quota
+
+    owner = register_tenant(client, email="q3b@acme.test", tenant_name="Q3B")
+    headers = auth_headers(owner)
+    tenant_id = owner["tenant"]["id"]
+    user_id = owner["user"]["id"]
+    _record_usage(
+        tenant_id,
+        user_id,
+        model="deepseek-v4-1-flash",
+        prompt=1000,
+        completion=500,
+    )
+    monkeypatch.setattr(
+        quota,
+        "get_settings",
+        lambda: SimpleNamespace(
+            llm_price_configured=True,
+            llm_model="deepseek-v4-1-flash",
+            llm_input_price_per_1k=0.002,
+            llm_output_price_per_1k=0.008,
+            llm_price_currency="CNY",
+        ),
+    )
+    summary = client.get("/api/billing/summary", headers=headers).json()
+    entry = next(item for item in summary["by_model"] if item["model"] == "deepseek-v4-1-flash")
+    assert entry["priced"] is True
+    assert entry["price_source"] == "platform_default"
+    assert summary["total_cost"] == pytest.approx(0.006, rel=1e-6)
+    listed = client.get("/api/billing/prices", headers=headers).json()
+    assert listed[0]["model"] == "deepseek-v4-1-flash"
+    assert listed[0]["source"] == "platform_default"
+
+
 def test_audit_covers_expected_events_and_exports_csv(client):
     owner = register_tenant(client, email="q4@acme.test", tenant_name="Q4")
     headers = auth_headers(owner)
@@ -134,4 +171,3 @@ def test_audit_covers_expected_events_and_exports_csv(client):
 
     filtered = client.get("/api/audit?q=kills", headers=headers)
     assert filtered.status_code == 200
-

@@ -87,6 +87,14 @@ def _as_int(value: str | None, default: int) -> int:
         return default
 
 
+def _as_float(value: str | None, default: float) -> float:
+    try:
+        parsed = float(str(value).strip())
+        return parsed if parsed >= 0 else default
+    except (TypeError, ValueError):
+        return default
+
+
 @dataclass(frozen=True)
 class Settings:
     app_name: str
@@ -128,6 +136,12 @@ class Settings:
     llm_api_key: str
     llm_model: str
     llm_embedding_model: str
+    # 平台默认模型的可选参考单价（元/千 token）。没有显式配置时保持 0，
+    # 由页面清楚标成「未定价」；不能凭模型名猜供应商价格。
+    llm_input_price_per_1k: float
+    llm_output_price_per_1k: float
+    llm_price_currency: str
+    llm_price_configured: bool
     # 嵌入可以单独指向另一家服务。原因很实际：公网 DeepSeek 只提供 chat，
     # 没有 /embeddings 端点；而语义检索依赖嵌入，硬把两者绑在同一个 base_url 上，
     # 换 chat 供应商就会连带把语义检索降级成关键词匹配。
@@ -346,6 +360,8 @@ def _build_settings() -> Settings:
         llm_api_key = _first_env(env, *_MODEL_KEY_ALIASES)
     embedding_base_url = str(env.get("EMBEDDING_BASE_URL") or "").strip() or llm_base_url
     embedding_api_key = str(env.get("EMBEDDING_API_KEY") or "").strip() or llm_api_key
+    input_price_raw = str(env.get("LLM_INPUT_PRICE_PER_1K") or "").strip()
+    output_price_raw = str(env.get("LLM_OUTPUT_PRICE_PER_1K") or "").strip()
 
     return Settings(
         app_name="Ruopu",
@@ -380,6 +396,12 @@ def _build_settings() -> Settings:
         llm_api_key=llm_api_key,
         llm_model=str(env.get("LLM_MODEL") or "").strip(),
         llm_embedding_model=str(env.get("LLM_EMBEDDING_MODEL") or "").strip(),
+        llm_input_price_per_1k=_as_float(input_price_raw, 0.0),
+        llm_output_price_per_1k=_as_float(output_price_raw, 0.0),
+        llm_price_currency=(str(env.get("LLM_PRICE_CURRENCY") or "CNY").strip().upper() or "CNY")[:8],
+        # 必须两项都显式给出才算配置完成；只填输入价时输出仍为 0，但页面会
+        # 展示明细，避免「看起来有价、实际只算了一半」。
+        llm_price_configured=bool(input_price_raw and output_price_raw),
         embedding_base_url=embedding_base_url,
         embedding_api_key=embedding_api_key,
         # 向量维度用于 PostgreSQL 的 chunk_vectors 列定义（pgvector 要求定长）。

@@ -18,4 +18,5 @@ export default {
   'knowledge.retryIndex': '补齐索引',
   'knowledge.retryQueued': '已排入后台索引，进度可在详情里查看',
   'knowledge.retryFailed': '排入索引失败',
+  'knowledge.verifyNote': '命中原文，需在生成回答时核验：',
 } as const

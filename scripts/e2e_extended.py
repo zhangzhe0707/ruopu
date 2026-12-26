@@ -67,7 +67,7 @@ def main() -> int:
     token = owner["access_token"]
     tenant_id = owner["tenant"]["id"]
 
-    # 1. 模型接入（只存环境变量名，未配置时如实回落）
+    # 1. 模型接入：支持环境变量名与加密保存；从不回显明文
     initial = call("GET", "/admin/model-config", token=token)
     check("模型配置可读", initial.status_code == 200, initial.text[:120])
     saved = call(
@@ -86,13 +86,52 @@ def main() -> int:
     payload = saved.json()
     check("base URL 末尾斜杠规范化", payload.get("base_url") == "https://e2e.invalid/v1", str(payload.get("base_url")))
     check("未配置密钥时如实回报 secret_present=false", payload.get("secret_present") is False)
+    encrypted_secret = "e2e-encrypted-only-123456"
+    encrypted = call(
+        "PUT",
+        "/admin/model-config",
+        token=token,
+        body={
+            "base_url": "https://e2e.invalid/v1",
+            "model": "e2e-chat",
+            "embedding_model": "e2e-embed",
+            "enabled": True,
+            "api_key": encrypted_secret,
+        },
+    )
+    check(
+        "接入密钥可加密保存且不回显",
+        encrypted.status_code == 200
+        and encrypted.json().get("secret_source") == "encrypted"
+        and encrypted_secret not in encrypted.text,
+        encrypted.text[:160],
+    )
+    cleared = call(
+        "PUT",
+        "/admin/model-config",
+        token=token,
+        body={
+            "base_url": "https://e2e.invalid/v1",
+            "model": "e2e-chat",
+            "embedding_model": "e2e-embed",
+            # 清除密钥时必须先停用租户通道，否则「启用了却没有密钥」会被校验拒绝；
+            # 停用后诊断探活自然回落平台默认渠道。
+            "enabled": False,
+            "clear_api_key": True,
+        },
+    )
+    check("接入密钥可清除并回落平台渠道", cleared.status_code == 200, cleared.text[:160])
     rejected = call(
         "PUT",
         "/admin/model-config",
         token=token,
-        body={"base_url": "https://x.test/v1", "model": "m", "api_key_env": "K", "api_key": "sk-plain"},
+        body={"base_url": "https://x.test/v1", "model": "m", "api_key_env": "K", "secret": "sk-must-not-echo"},
     )
-    check("拒绝明文密钥字段", rejected.status_code == 422, rejected.text[:120])
+    check(
+        "拒绝未声明的凭据字段且不回显",
+        rejected.status_code == 422 and "sk-must-not-echo" not in rejected.text,
+        rejected.text[:160],
+    )
 
     # 2. 租户字段扩展
     patched = call(
@@ -154,7 +193,16 @@ def main() -> int:
         probe.text[:160],
     )
     direct = call("POST", "/diagnostics/model/direct", token=token, body={"messages": [{"role": "user", "content": "ping"}]})
-    check("直连通道在未配置平台模型时明确拒绝", direct.status_code == 502, direct.text[:120])
+    direct_available = bool(diag.json().get("direct_channel", {}).get("available"))
+    if direct_available:
+        check(
+            "直连通道在已配置平台模型时可对照调用",
+            direct.status_code == 200
+            and direct.json().get("channel", {}).get("kind") == "direct",
+            direct.text[:160],
+        )
+    else:
+        check("直连通道在未配置平台模型时明确拒绝", direct.status_code == 502, direct.text[:120])
 
     # 6. 运营台：总览 → 详情 → 停用 → 恢复
     if not (OPS_EMAIL and OPS_PASSWORD):

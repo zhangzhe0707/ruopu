@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import Principal, current_principal, db_session
@@ -56,8 +56,10 @@ class TakeoverIn(BaseModel):
 
 
 class ValidateIn(BaseModel):
+    model_config = ConfigDict(populate_by_name=True)
+
     output: dict | list | str | int | float | bool | None = None
-    schema: dict | None = None
+    schema_: dict | None = Field(default=None, alias="schema")
     tool_call_id: str = ""
 
 
@@ -200,7 +202,7 @@ def validate_tool(
     principal: Principal = Depends(current_principal),
 ) -> dict:
     row = multi_agent.validate_tool(
-        session, key, output=payload.output, schema=payload.schema,
+        session, key, output=payload.output, schema=payload.schema_,
         tool_call_id=payload.tool_call_id,
     )
     session.commit()

@@ -7,13 +7,14 @@ from contextlib import asynccontextmanager
 from collections.abc import AsyncIterator
 
 from fastapi import FastAPI, Request
+from fastapi.exceptions import RequestValidationError
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.core.errors import AppError, RateLimited
+from app.core.errors import AppError, RateLimited, sanitized_validation_errors
 from app.core.migrations import ensure_schema
 
 logger = logging.getLogger("ruopu")
@@ -221,6 +222,15 @@ def create_app() -> FastAPI:
             # 客户端据此等待，而不是立刻重试继续推高锁定计数。
             headers = {"Retry-After": str(exc.retry_after)}
         return JSONResponse(exc.to_payload(), status_code=exc.status_code, headers=headers)
+
+    @app.exception_handler(RequestValidationError)
+    def _validation_error(_request: Request, exc: RequestValidationError) -> JSONResponse:
+        # 统一去掉 input / ctx：422 只用于告诉前端哪个字段错了，不能把请求体
+        # 里误传的 secret、api_key 或口令原样回显。
+        return JSONResponse(
+            {"detail": sanitized_validation_errors(list(exc.errors()))},
+            status_code=422,
+        )
 
     @app.get("/")
     def root() -> dict:

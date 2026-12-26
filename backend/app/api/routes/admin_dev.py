@@ -3,7 +3,7 @@
 from __future__ import annotations
 
 from fastapi import APIRouter, Depends, Query
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, ConfigDict, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import Principal, current_principal, db_session, optional_principal
@@ -98,7 +98,11 @@ class SdkIn(BaseModel):
 
 
 class SchemaIn(BaseModel):
-    schema: dict = Field(default_factory=dict)
+    model_config = ConfigDict(populate_by_name=True)
+
+    # 字段名不能叫 schema：会遮蔽 BaseModel.schema 并触发 Pydantic 警告；
+    # 对外 JSON 字段名仍保持 schema，旧客户端无需改动。
+    schema_: dict = Field(default_factory=dict, alias="schema")
 
 
 class SubscriptionIn(BaseModel):
@@ -370,7 +374,7 @@ def upsert_schema(
     session: Session = Depends(db_session),
     principal: Principal = Depends(current_principal),
 ) -> dict:
-    row = admin_dev.upsert_tool_schema(session, key, payload.schema)
+    row = admin_dev.upsert_tool_schema(session, key, payload.schema_)
     session.commit()
     return row
 

@@ -220,7 +220,11 @@ def send_message(
                 bundle = rag_service.assemble_context(
                     session, result["hits"], token_budget=2000, session_id=chat.id
                 )
-                prompt = f"{text}\n\n【可引用资料】\n{bundle['text']}"
+                prompt = (
+                    f"{text}\n\n【可引用资料】\n{bundle['text']}\n\n"
+                    "请只依据以上资料回答，资料不足时直接回答「知识库中没有相关信息」，"
+                    "不要使用资料之外的知识。"
+                )
 
         seq = _next_seq(session, chat.id)
         # 本租户实际打到的运行时来源：shared / dedicated / fallback

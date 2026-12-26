@@ -2,9 +2,12 @@
 
 from __future__ import annotations
 
+from types import SimpleNamespace
+
 from sqlalchemy import func, select
 from sqlalchemy.orm import Session
 
+from app.core.config import get_settings
 from app.core.errors import NotFound, ValidationError
 from app.core.security import new_id
 from app.core.tenant_context import require, require_role
@@ -113,16 +116,52 @@ def set_price(
 def list_prices(session: Session) -> list[dict]:
     require_role(session, "member")
     context = require(session)
-    rows = session.scalars(select(ModelPrice).where(ModelPrice.tenant_id == context.tenant_id))
+    own = {
+        row.model: row
+        for row in session.scalars(
+            select(ModelPrice).where(ModelPrice.tenant_id == context.tenant_id)
+        )
+    }
+    prices = effective_price_map(session, context.tenant_id)
     return [
         {
             "model": row.model,
             "input_price_per_1k": row.input_price_per_1k,
             "output_price_per_1k": row.output_price_per_1k,
             "currency": row.currency,
+            "source": "tenant" if row.model in own else "platform_default",
         }
-        for row in rows
+        for row in sorted(prices.values(), key=lambda item: item.model)
     ]
+
+
+def effective_price_map(session: Session, tenant_id: str) -> dict[str, object]:
+    """租户单价优先；未覆盖时，平台可选地给当前配置的模型提供参考价。
+
+    默认参考价来自 LLM_INPUT_PRICE_PER_1K / LLM_OUTPUT_PRICE_PER_1K，
+    只有两项都显式配置才生效。没有配置就保持缺失，由接口标为未定价，
+    不能按模型名猜供应商账单。
+    """
+
+    prices: dict[str, object] = {
+        row.model: row
+        for row in session.scalars(
+            select(ModelPrice).where(ModelPrice.tenant_id == tenant_id)
+        )
+    }
+    settings = get_settings()
+    if (
+        settings.llm_price_configured
+        and settings.llm_model
+        and settings.llm_model not in prices
+    ):
+        prices[settings.llm_model] = SimpleNamespace(
+            model=settings.llm_model,
+            input_price_per_1k=settings.llm_input_price_per_1k,
+            output_price_per_1k=settings.llm_output_price_per_1k,
+            currency=settings.llm_price_currency,
+        )
+    return prices
 
 
 def cost_summary(session: Session) -> dict:
@@ -130,10 +169,11 @@ def cost_summary(session: Session) -> dict:
 
     require_role(session, "member")
     context = require(session)
-    prices = {
+    own_prices = {
         row.model: row
         for row in session.scalars(select(ModelPrice).where(ModelPrice.tenant_id == context.tenant_id))
     }
+    prices = effective_price_map(session, context.tenant_id)
     rows = session.execute(
         select(
             UsageRecord.provider_model,
@@ -170,6 +210,10 @@ def cost_summary(session: Session) -> dict:
                 "calls": int(count or 0),
                 "cost": round(cost, 4),
                 "priced": bool(price),
+                "price_source": (
+                    "tenant" if (model or "") in own_prices
+                    else "platform_default" if price else "missing"
+                ),
             }
         )
 
@@ -194,4 +238,3 @@ def delete_member_quota(session: Session, user_id: str) -> None:
     session.delete(row)
     session.flush()
     audit.log(session, action="quota.member_clear", target=str(user_id))
-

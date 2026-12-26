@@ -68,3 +68,25 @@ class RateLimited(AppError):
 class UpstreamError(AppError):
     status_code = 502
     code = "upstream_error"
+
+
+def sanitized_validation_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
+    """把 FastAPI/Pydantic 的校验错误收敛成可供前端定位的字段。
+
+    默认 422 响应会带 ``input``（以及部分 ``ctx``），请求体里未声明的
+    ``secret`` / ``api_key`` 等字段会原样回显到响应和访问日志，等于把
+    凭据写进错误信息。只保留定位字段所需的 type / loc / msg；`msg` 是
+    Pydantic 的固定文案，不包含用户输入。
+    """
+
+    cleaned: list[dict[str, Any]] = []
+    for error in errors:
+        location = error.get("loc") or ()
+        cleaned.append(
+            {
+                "type": str(error.get("type") or "value_error"),
+                "loc": [str(part) for part in location],
+                "msg": str(error.get("msg") or "输入值不符合要求"),
+            }
+        )
+    return cleaned

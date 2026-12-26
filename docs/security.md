@@ -92,6 +92,8 @@ MIGRATE_ON_STARTUP=0
 - `JWT_SECRET`、`INTERNAL_SERVICE_TOKEN`、数据库口令由部署引擎随机生成，**没有默认值**；Compose 用 `${VAR:?}` 强校验；
 - 平台模型密钥只在后端模型网关使用，Agent 运行时从不持有；
 - 租户自带模型密钥（BYOK）以加密形式存库，字段用 `RUOPU_CREDENTIAL_KEY` 加密，接口只返回掩码；
+- 请求校验失败返回 422 时只保留 `type` / `loc` / `msg`；请求体原文（`input`、`ctx`）不会回显，
+  避免未声明的 `secret`、`api_key` 等字段进入响应或日志；
 - `.env` / `.env.deploy` / `data/` / 证书目录 / `backups/` 都在 `.gitignore` 内，不入库；
 - 升级前备份 `.env.deploy` 与证书；泄露后立即轮换对应密钥并重启相关服务。
 

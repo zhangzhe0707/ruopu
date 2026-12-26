@@ -420,6 +420,7 @@ def run_benchmark(
             "threshold": result["decision"].get("threshold"),
             "coverage": result["decision"].get("coverage"),
             "similarity": result["decision"].get("similarity"),
+            "verification_required": result["decision"].get("verification_required"),
             "search_ms": search_ms,
         }
 

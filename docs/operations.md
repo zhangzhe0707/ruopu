@@ -148,10 +148,16 @@ bash scripts/fix_eol.sh           # 归一化为 LF
 | `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | 对话 | 如 `deepseek-v4-1-flash`；可用 `HAIMACLOUD_API_HOST` / `HAIMACLOUD_API_Key` 兜底 |
 | `LLM_EMBEDDING_MODEL` | 嵌入模型名 | `text-embedding-v4`（1024 维） |
 | `EMBEDDING_BASE_URL` / `EMBEDDING_API_KEY` | 嵌入服务，留空则沿用 `LLM_*` | `https://api.example.com/v1`（示例） |
+| `LLM_INPUT_PRICE_PER_1K` / `LLM_OUTPUT_PRICE_PER_1K` | 费用折算参考单价 | 每 1K tokens，CNY；必须两项都填，租户单价可覆盖 |
 
 Windows 开发机可以直接用用户环境变量 `HAIMACLOUD_API_HOST` / `HAIMACLOUD_API_Key`
 提供对话与嵌入（`LLM_BASE_URL` / `LLM_API_KEY` / `EMBEDDING_*` 留空即可）；
 显式配置的 `LLM_*` 优先于环境变量。
+
+**费用为什么可能是 0**：平台只按价格表折算，不访问供应商账单接口。未配置平台参考价、
+且租户也没有在「用量与费用」登记单价时，成本会明确显示为「未定价」。配置示例（须按
+实际采购价修改，不代表任何供应商报价）：`LLM_INPUT_PRICE_PER_1K=0.002`、
+`LLM_OUTPUT_PRICE_PER_1K=0.008`。页面会直接把未定价模型预填到录入对话框。
 
 三种组合与后果：
 

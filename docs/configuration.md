@@ -44,6 +44,8 @@
 | `LLM_EMBEDDING_MODEL` | 空 | 嵌入模型名；不填则检索回落关键词 |
 | `EMBEDDING_BASE_URL` / `EMBEDDING_API_KEY` | 空 | 嵌入服务与密钥；留空沿用 `LLM_*` |
 | `LLM_TIMEOUT_SECONDS` | `120` | 上游请求超时 |
+| `LLM_INPUT_PRICE_PER_1K` / `LLM_OUTPUT_PRICE_PER_1K` | 空 | 平台默认模型的参考单价（每 1K tokens）；两项都填才生效；不是上游账单的自动同步 |
+| `LLM_PRICE_CURRENCY` | `CNY` | 平台参考价币种 |
 
 Windows 开发机可以用用户环境变量 `HAIMACLOUD_API_HOST` 与 `HAIMACLOUD_API_Key`
 （变量名大小写不敏感，`HAIMACLOUD_API_KEY` 同样识别）作为 `LLM_BASE_URL` /
@@ -53,6 +55,10 @@ Windows 开发机可以用用户环境变量 `HAIMACLOUD_API_HOST` 与 `HAIMACLO
 
 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` 三项不配齐时以**桩通道**启动（`channel=stub`），
 可用于离线演示，但对话不产生真实模型结果，不能作为交付证据。
+
+费用折算的默认参考价只来自显式配置的 `LLM_*_PRICE_PER_1K`，系统不会凭模型名猜测价格。
+租户在「用量与费用 → 单价」登记的单价优先于平台参考价；两者都没有时用量照常累计，
+成本显示为 0 并明确标记「未定价」。
 
 ## 5. 安全与认证
 

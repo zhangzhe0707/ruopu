@@ -408,6 +408,20 @@ def test_refusal_uses_absolute_coverage_not_query_relative_score(client):
         assert unrelated["decision"]["coverage"] < 0.34
 
 
+def test_semantic_evidence_is_joint_and_requires_verification_in_borderline():
+    """真实 120 题测出的边界：三条换说法正例不能被阈值提前拒掉，也不能把余弦当结论。"""
+
+    # 采购定标后多久要签完合同？/ 账号可以多人共用吗？/ 产假有多少天？
+    for similarity, coverage in ((0.5309, 0.1105), (0.4876, 0.2275), (0.5172, 0.2097)):
+        allowed, verify = rag_service._semantic_evidence(similarity, coverage, 0.25)
+        assert allowed is True
+        assert verify is True
+    # 库外题「海外分公司的用印流程由谁审批？」余弦更高，仍只能放行给模型核验，不能直接当依据。
+    assert rag_service._semantic_evidence(0.6171, 0.1596, 0.25) == (True, True)
+    # 低语义、低覆盖仍由前置拒答直接拦下。
+    assert rag_service._semantic_evidence(0.40, 0.10, 0.25) == (False, False)
+
+
 # ---------------------------------------------------------------- FR-RAG-012
 def test_fr_rag_012_normal(client):
     owner, headers = _tenant(client, "rag012@acme.test")

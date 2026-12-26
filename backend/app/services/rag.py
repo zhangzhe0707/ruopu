@@ -77,6 +77,11 @@ DEFAULT_STRATEGY = {
 # 语义兜底：词面完全对不上时，若绝对余弦仍高于这个值，说明是「换了说法问同一件事」，
 # 不该按覆盖率拒答。这是经验值，按语料调整时改这里即可（决策里会回显实际值）。
 SEMANTIC_FLOOR = 0.55
+# 边界语义带：低于 SEMANTIC_FLOOR 但高于此值时，余弦只说明「可能相关」，不能单独
+# 当作答案成立的证据。此时不再前置拒答，而是放行给生成阶段，强制模型只依据命中的
+# 原文作答，并在资料不足时明确说不知道。实测 120 题中，三条换用法的正例落在
+# 0.488–0.531；库外问题最高 0.617，靠阈值无法线性分开，必须由模型看原文核验。
+SEMANTIC_BORDERLINE_FLOOR = 0.45
 
 # 问句里的疑问词与虚词：它们几乎出现在每个查询里，留在覆盖率分母上只会稀释信号。
 QUERY_STOPWORDS = frozenset({
@@ -1151,6 +1156,28 @@ def _hit_row(chunk: Chunk, document: Document, score: float, matched_by: str) ->
     }
 
 
+def _semantic_evidence(
+    similarity: float | None, coverage: float | None, min_coverage: float
+) -> tuple[bool, bool]:
+    """联合词面覆盖与绝对余弦，返回 (是否放行, 是否必须由模型核验原文)。
+
+    只赔一个固定阈值会被两类样本夹住：换说法的正例余弦不一定高，而谈同一主题但
+    问具体事实的库外题余弦也可能偏高。因此把余弦分成高置信与边界两档：
+    - 强语义或词面覆盖足：放行；词面不足时仍标记需要核验；
+    - 边界语义：放行但必须核验；
+    - 其余：交给前置拒答。
+    """
+
+    if similarity is None:
+        return False, False
+    low_coverage = coverage is not None and min_coverage > 0 and coverage < min_coverage
+    if similarity >= SEMANTIC_FLOOR:
+        return True, low_coverage
+    if similarity >= SEMANTIC_BORDERLINE_FLOOR:
+        return True, True
+    return False, False
+
+
 def _rule_score(session: Session, ctx, document: Document, query: str) -> float:
     tokens = set(embeddings.tokenize(query))
     tags = [
@@ -1237,8 +1264,12 @@ def _decide(session: Session, ctx, query: str, hits: list[dict], strategy: dict,
     top = max((hit["final_score"] if "final_score" in hit else hit["score"] for hit in hits), default=0.0)
     enabled = bool(strategy.get("refusal_enabled", False))
     min_coverage = float(strategy.get("min_coverage", 0.0))
-    # 换个说法问同一件事时词面覆盖率为 0，但绝对余弦会明显偏高：先用语义兜底放行。
-    semantic_hit = similarity is not None and similarity >= SEMANTIC_FLOOR
+    # 换个说法问同一件事时词面覆盖率低，但绝对余弦可能偏高。前者直接放行，
+    # 后者只放行到「由生成阶段按原文核验」，不把余弦边界当成事实证据。
+    semantic_hit, needs_verification = _semantic_evidence(
+        similarity, coverage, min_coverage
+    )
+    verification_required = bool(enabled and needs_verification)
     low_coverage = (
         enabled and min_coverage > 0 and coverage is not None
         and coverage < min_coverage and not semantic_hit
@@ -1256,6 +1287,11 @@ def _decide(session: Session, ctx, query: str, hits: list[dict], strategy: dict,
         )
     else:
         decision, reason = "answer", f"最高相关度 {top:.2f} 达到阈值 {threshold:.2f}" if enabled else "未启用拒答阈值"
+        if verification_required and coverage is not None:
+            reason = (
+                f"词面覆盖 {coverage:.2f} 低于 {min_coverage:.2f}，绝对相似度 {similarity:.2f} "
+                "落在边界或强语义带：交由生成阶段依据引用原文核验"
+            )
     if decision == "refuse" or enabled:
         session.add(
             AnswerDecision(
@@ -1286,6 +1322,8 @@ def _decide(session: Session, ctx, query: str, hits: list[dict], strategy: dict,
         "min_coverage": min_coverage,
         "similarity": None if similarity is None else round(float(similarity), 4),
         "semantic_floor": SEMANTIC_FLOOR,
+        "semantic_borderline_floor": SEMANTIC_BORDERLINE_FLOOR,
+        "verification_required": verification_required,
         "message": "知识库中没有足够依据回答这个问题，可以补充资料或转人工确认。" if decision == "refuse" else "",
     }
 

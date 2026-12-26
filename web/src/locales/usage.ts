@@ -8,4 +8,11 @@ export default {
   'usage.members': '成员额度',
   'usage.prices': '模型单价',
   'usage.trend': '近 24 小时运行次数',
+  'usage.price.source': '来源',
+  'usage.price.sourceTenant': '租户单价',
+  'usage.price.sourcePlatform': '平台参考价',
+  'usage.price.enter': '录入单价',
+  'usage.price.input': '输入价',
+  'usage.price.output': '输出价',
+  'usage.price.modelPlaceholder': '例如 deepseek-v4-1-flash',
 } as const

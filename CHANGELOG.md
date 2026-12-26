@@ -28,6 +28,31 @@
 - Playwright 交互 4/4；`scripts/e2e.py` 13/13（桩模型通道）；
 - Windows 用户环境变量真实模型联调 8/8：探活 `mode=live`（`deepseek-v4-1-flash`）、真实嵌入 `semantic`、检索 `hybrid`、DSH 对话 `channel=dsh` 带引用、用量计量。
 
+### 2026-12-27 全量测试报告修复
+
+- 拒答判定改为联合词面覆盖与语义证据：强语义放行；词面不足但语义落在边界带时不再前置拒答，
+  而是交生成阶段按引用原文核验；聊天的资料提示词同步明确「资料不足就说不知道」。
+  真实 120 题评测由 97% 恢复到答案正确率 100%、误拒答 0、库外拒答 100%；
+- 422 校验错误只返回 `type` / `loc` / `msg`，不再回显 `input` / `ctx`；未声明的 `secret`
+  不会再出现在响应与访问日志中；
+- 增加可选的平台参考单价 `LLM_INPUT_PRICE_PER_1K` / `LLM_OUTPUT_PRICE_PER_1K`
+  （每 1K tokens，须两项都填）；租户单价优先、平台参考价兜底；用量页明确标「未定价」，
+  「录入单价」直接预填未定价模型，不再默认填 `ruopu-stub`；
+- `scripts/e2e_extended.py` 对齐当前契约：验证 BYOK 加密保存且不回显、非法 `secret` 拒绝且不回显，
+  直连诊断按平台模型是否配置动态断言；
+- 工具 schema 入参改用 Pydantic 别名，消除两处字段遮蔽警告；OIDC 本地 Dex 配置统一为
+  `client_id=ruopu` / `ruopu-dev-secret`。
+
+### 验证（2026-12-27）
+
+- SQLite：403 passed / 10 skipped（仅 1 条 Starlette 第三方弃用警告）；
+- PostgreSQL 16 + pgvector + RLS（最小权限角色）：413 passed / 0 failed；
+- 真实模型 120 题：Recall@5 100%、参考文档排第一 100%、答案正确率 100%、严格通过率 100%、
+  拒答准确率 100%、有答案却拒答 0、平均时延约 1.19 秒；
+- 真实模型探活后费用折算：57 tokens → 0.0002 CNY（平台参考价口径，`price_source=platform_default`）；
+- `scripts/e2e_extended.py` 33/33；OIDC 真实 Dex（含密钥轮换）16/16；
+- 租户过滤静态扫描：40 个基线内、新增 0。
+
 ## [0.2.0] - 2026-12-26
 
 首个公开版本。合并了产品主线与 FDE 实施部署平台分支。

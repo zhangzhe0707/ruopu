@@ -63,6 +63,7 @@ interface SearchDecision {
   top_score: number
   threshold: number
   message: string
+  verification_required?: boolean
 }
 
 interface SearchFusion {
@@ -527,6 +528,9 @@ onMounted(async () => {
               <LLamp state="warn" />
               {{ searchResult.decision.message }}
               <span class="meta">（{{ searchResult.decision.reason }}）</span>
+            </p>
+            <p v-else-if="searchResult?.decision?.verification_required" class="meta decision-note">
+              {{ t('knowledge.verifyNote') }}{{ searchResult.decision.reason }}
             </p>
             <p v-else-if="searchResult?.decision" class="meta decision-note">
               已作答：{{ searchResult.decision.reason }}

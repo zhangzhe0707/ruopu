@@ -40,6 +40,7 @@ interface CostRow {
   calls: number
   cost: number
   priced: boolean
+  price_source?: 'tenant' | 'platform_default' | 'missing'
 }
 
 interface CostSummary {
@@ -54,6 +55,7 @@ interface PriceRow {
   input_price_per_1k: number
   output_price_per_1k: number
   currency: string
+  source?: 'tenant' | 'platform_default'
 }
 
 interface MemberQuota {
@@ -87,7 +89,7 @@ const unknownError = ref(false)
 const priceOpen = ref(false)
 const quotaOpen = ref(false)
 
-const priceForm = reactive({ model: 'ruopu-stub', input: '0.001', output: '0.002', currency: 'CNY' })
+const priceForm = reactive({ model: '', input: '', output: '', currency: 'CNY' })
 const quotaForm = reactive({ user_id: '', monthly_token_limit: '100000', note: '' })
 
 const currencyOptions = [
@@ -115,6 +117,7 @@ const priceColumns = [
   { key: 'input_price_per_1k', title: '输入 / 1K', width: '120px', align: 'right' as const, mono: true },
   { key: 'output_price_per_1k', title: '输出 / 1K', width: '120px', align: 'right' as const, mono: true },
   { key: 'currency', title: '币种', width: '72px', mono: true },
+  { key: 'source', title: t('usage.price.source'), width: '96px' },
 ]
 
 const costColumns = [
@@ -177,8 +180,8 @@ async function savePrice() {
     !priceEditor.check(priceForm, {
       // 之前空模型会静默记成 ruopu-stub，等于把真实模型的费用记到桩上
       model: [{ kind: 'required', label: '模型' }, { kind: 'length', max: 120 }],
-      input: [{ kind: 'number', min: 0, message: t('form.inputPrice') }],
-      output: [{ kind: 'number', min: 0, message: t('form.outputPrice') }],
+      input: [{ kind: 'required', label: t('usage.price.input') }, { kind: 'number', min: 0, message: t('form.inputPrice') }],
+      output: [{ kind: 'required', label: t('usage.price.output') }, { kind: 'number', min: 0, message: t('form.outputPrice') }],
     })
   ) {
     return
@@ -197,6 +200,21 @@ async function savePrice() {
   } catch (err) {
     if (!priceEditor.accept(err)) notify.error(apiError(err, '保存失败'))
   }
+}
+
+function openPrice(model = '') {
+  priceEditor.clear()
+  priceForm.model = model || cost.value?.unpriced_models[0] || ''
+  priceForm.input = ''
+  priceForm.output = ''
+  priceForm.currency = cost.value?.currency || 'CNY'
+  priceOpen.value = true
+}
+
+function priceSourceLabel(source?: string): string {
+  if (source === 'tenant') return t('usage.price.sourceTenant')
+  if (source === 'platform_default') return t('usage.price.sourcePlatform')
+  return t('usage.unpriced')
 }
 
 async function saveQuota() {
@@ -237,7 +255,7 @@ onMounted(load)
       >
         <template #actions>
           <LButton size="sm" variant="ghost" @click="load">刷新</LButton>
-          <LButton size="sm" variant="outline" @click="priceOpen = true">设置单价</LButton>
+          <LButton size="sm" variant="outline" @click="openPrice()">设置单价</LButton>
           <LButton size="sm" variant="solid" @click="quotaOpen = true">设置成员额度</LButton>
         </template>
         <template #meta>
@@ -292,6 +310,9 @@ onMounted(load)
         <template #overview>
           <p v-if="cost?.unpriced_models.length" class="warn-note">
             {{ cost.unpriced_models.join('、') }} 未登记单价，成本记 0。
+            <LButton size="sm" variant="outline" @click="openPrice(cost.unpriced_models[0])">
+              {{ t('usage.price.enter') }}
+            </LButton>
           </p>
           <LTable label="按模型用量"
             :columns="costColumns"
@@ -304,6 +325,10 @@ onMounted(load)
               <span v-if="!(row as unknown as CostRow).priced" class="state-cell">
                 <LLamp state="warn" />
                 未定价
+              </span>
+              <span v-else-if="(row as unknown as CostRow).price_source === 'platform_default'" class="state-cell">
+                <LLamp state="ok" />
+                {{ t('usage.price.sourcePlatform') }}
               </span>
             </template>
             <template #cell-cost="{ row }">
@@ -348,7 +373,11 @@ onMounted(load)
             :rows="prices as unknown as Record<string, unknown>[]"
             :loading="loading"
             empty="还没有登记模型单价。"
-          />
+          >
+            <template #cell-source="{ row }">
+              {{ priceSourceLabel((row as unknown as PriceRow).source) }}
+            </template>
+          </LTable>
         </template>
       </LTabs>
     </div>
@@ -362,14 +391,14 @@ onMounted(load)
           required
           hint="与调用记录中的 provider_model 一致"
         >
-          <LInput v-model="priceForm.model" mono />
+          <LInput v-model="priceForm.model" mono :placeholder="t('usage.price.modelPlaceholder')" />
         </LField>
         <div class="two">
-          <LField label="输入价 / 1K tokens" name="input" :error="priceEditor.errors.input">
-            <LInput v-model="priceForm.input" mono />
+          <LField label="输入价 / 1K tokens" name="input" :error="priceEditor.errors.input" required>
+            <LInput v-model="priceForm.input" mono placeholder="0.002" />
           </LField>
-          <LField label="输出价 / 1K tokens" name="output" :error="priceEditor.errors.output">
-            <LInput v-model="priceForm.output" mono />
+          <LField label="输出价 / 1K tokens" name="output" :error="priceEditor.errors.output" required>
+            <LInput v-model="priceForm.output" mono placeholder="0.008" />
           </LField>
         </div>
         <LField label="币种">

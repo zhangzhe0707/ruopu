@@ -31,6 +31,7 @@ from app.models.cost import (
 )
 from app.models.usage import UsageRecord
 from app.services import audit as audit_service
+from app.services import quota as quota_service
 
 DIMENSIONS = ("model", "member", "task")
 METER_DIMENSIONS = ("total_tokens", "prompt_tokens", "completion_tokens", "calls")
@@ -59,12 +60,8 @@ def _month_range(now: datetime | None = None) -> tuple[datetime, datetime]:
 
 
 def _price_map(session: Session, tenant_id: str) -> dict[str, ModelPrice]:
-    return {
-        row.model: row
-        for row in session.scalars(
-            select(ModelPrice).where(ModelPrice.tenant_id == tenant_id)
-        )
-    }
+    # 与 /billing/summary 共用同一套口径：租户覆盖优先，平台默认参考价兜底。
+    return quota_service.effective_price_map(session, tenant_id)  # type: ignore[return-value]
 
 
 def _cost_of(price: ModelPrice | None, prompt: int, completion: int) -> float:
