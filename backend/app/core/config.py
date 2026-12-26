@@ -9,6 +9,7 @@ import logging
 from dataclasses import dataclass, field
 from functools import lru_cache
 from pathlib import Path
+from urllib.parse import urlsplit
 
 APP_ROOT = Path(__file__).resolve().parents[3]          # .../ruopu
 
@@ -265,6 +266,39 @@ def _parse_dedicated_urls(raw: object) -> dict[str, str]:
     return result
 
 
+# Windows 开发机的真实模型凭据常放在用户环境变量里：HAIMACLOUD_API_HOST /
+# HAIMACLOUD_API_Key。它们只是 LLM_* 的兜底别名——显式配置的 LLM_BASE_URL /
+# LLM_API_KEY 永远优先，避免本机环境变量悄悄改掉 .env 里的供应商。
+# Windows 环境变量名大小写不敏感，os.environ 里通常是全大写，所以两种写法都认。
+_MODEL_HOST_ALIAS = "HAIMACLOUD_API_HOST"
+_MODEL_KEY_ALIASES = ("HAIMACLOUD_API_Key", "HAIMACLOUD_API_KEY")
+
+
+def _first_env(env: dict[str, str], *names: str) -> str:
+    for name in names:
+        value = str(env.get(name) or "").strip()
+        if value:
+            return value
+    return ""
+
+
+def _normalize_provider_host(raw: str) -> str:
+    """端点别名归一化：只写主机时补 https:// 和 /v1，已带路径的原样保留。
+
+    这个变量在有的机器上写完整端点（https://api.haimacloud.com/v1），
+    有的只写主机名；后者直接拼 /chat/completions 会 404。
+    """
+
+    text = str(raw or "").strip().rstrip("/")
+    if not text:
+        return ""
+    if "://" not in text:
+        text = "https://" + text
+    if urlsplit(text).path in {"", "/"}:
+        text += "/v1"
+    return text
+
+
 def _build_settings() -> Settings:
     env = load_env_files()
     data_dir = Path(env.get("RUOPU_DATA_DIR") or (APP_ROOT / "data"))
@@ -302,6 +336,17 @@ def _build_settings() -> Settings:
         if item.strip()
     ]
 
+    # 模型凭据：显式 LLM_* 优先，其次 Windows 用户环境变量别名；
+    # 嵌入未单独配置时沿用解析后的对话端点（单供应商时一处配置即可）。
+    llm_base_url = str(env.get("LLM_BASE_URL") or "").strip()
+    if not llm_base_url:
+        llm_base_url = _normalize_provider_host(str(env.get(_MODEL_HOST_ALIAS) or ""))
+    llm_api_key = str(env.get("LLM_API_KEY") or "").strip()
+    if not llm_api_key:
+        llm_api_key = _first_env(env, *_MODEL_KEY_ALIASES)
+    embedding_base_url = str(env.get("EMBEDDING_BASE_URL") or "").strip() or llm_base_url
+    embedding_api_key = str(env.get("EMBEDDING_API_KEY") or "").strip() or llm_api_key
+
     return Settings(
         app_name="Ruopu",
         # 0.2.0：并入 FDE 实施部署平台（六阶段台账、可重入部署引擎、CLI），
@@ -331,12 +376,12 @@ def _build_settings() -> Settings:
         runtime_dedicated_urls=_parse_dedicated_urls(env.get("RUNTIME_DEDICATED_URLS")),
         runtime_shard_urls=_parse_url_list(env.get("RUNTIME_SHARD_URLS")),
         internal_service_token=internal_token,
-        llm_base_url=str(env.get("LLM_BASE_URL") or "").strip(),
-        llm_api_key=str(env.get("LLM_API_KEY") or "").strip(),
+        llm_base_url=llm_base_url,
+        llm_api_key=llm_api_key,
         llm_model=str(env.get("LLM_MODEL") or "").strip(),
         llm_embedding_model=str(env.get("LLM_EMBEDDING_MODEL") or "").strip(),
-        embedding_base_url=str(env.get("EMBEDDING_BASE_URL") or env.get("LLM_BASE_URL") or "").strip(),
-        embedding_api_key=str(env.get("EMBEDDING_API_KEY") or env.get("LLM_API_KEY") or "").strip(),
+        embedding_base_url=embedding_base_url,
+        embedding_api_key=embedding_api_key,
         # 向量维度用于 PostgreSQL 的 chunk_vectors 列定义（pgvector 要求定长）。
         # 默认 1024：text-embedding-v4 等常见模型的输出维度；与真实模型不一致时
         # 迁移会建出对应列宽，写入方按实际维度校验并显式报警，不做静默截断。

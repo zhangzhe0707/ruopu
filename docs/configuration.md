@@ -45,6 +45,12 @@
 | `EMBEDDING_BASE_URL` / `EMBEDDING_API_KEY` | 空 | 嵌入服务与密钥；留空沿用 `LLM_*` |
 | `LLM_TIMEOUT_SECONDS` | `120` | 上游请求超时 |
 
+Windows 开发机可以用用户环境变量 `HAIMACLOUD_API_HOST` 与 `HAIMACLOUD_API_Key`
+（变量名大小写不敏感，`HAIMACLOUD_API_KEY` 同样识别）作为 `LLM_BASE_URL` /
+`LLM_API_KEY` 的兜底别名：仅当对应 `LLM_*` 为空时生效，显式配置永远优先。主机只写域名时
+会自动补 `https://` 与 `/v1`；嵌入服务未单独配置时一并沿用。
+注意：用户环境变量只对修改后新启动的进程生效，已打开的终端或之前启动的服务需要重开。
+
 `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` 三项不配齐时以**桩通道**启动（`channel=stub`），
 可用于离线演示，但对话不产生真实模型结果，不能作为交付证据。
 

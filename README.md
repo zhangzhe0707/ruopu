@@ -126,6 +126,12 @@ LLM_EMBEDDING_MODEL=your-embedding-model    # 可选；填了才走真实向量�
 重启后端后 `POST /api/diagnostics/model/probe` 返回 `mode=live`；对话 `channel` 从 `stub` 变成 `dsh`。
 三项不配齐时以桩通道启动，可用于离线演示，但**不能作为交付证据**。
 
+Windows 开发机上如果凭据放在用户环境变量里，也可以不写进 `.env`：把 `LLM_BASE_URL` /
+`LLM_API_KEY` 留空，后端会回退到 `HAIMACLOUD_API_HOST` / `HAIMACLOUD_API_Key`
+（Windows 环境变量名大小写不敏感，`HAIMACLOUD_API_KEY` 同样识别；值写到 `/v1` 这一级，
+只写主机时会自动补 `https://` 与 `/v1`）。嵌入未单独配置时同样沿用这两个变量。
+显式的 `LLM_BASE_URL` / `LLM_API_KEY` 优先级更高，`.env` 里填了就不会被环境变量覆盖。
+
 ### 首次跑通检查
 
 | 检查 | 命令 | 期望 |

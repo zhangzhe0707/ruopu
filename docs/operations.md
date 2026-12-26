@@ -143,18 +143,22 @@ bash scripts/fix_eol.sh           # 归一化为 LF
 公网 DeepSeek（`https://api.deepseek.com/v1`）**只提供 chat，没有 `/embeddings`**。
 平台因此支持把两者指向不同供应商：
 
-| 变量 | 指向 | 当前本机取值 |
+| 变量 | 指向 | 说明 |
 | --- | --- | --- |
-| `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | 对话 | `api.deepseek.com/v1`、`deepseek-flash` |
+| `LLM_BASE_URL` / `LLM_API_KEY` / `LLM_MODEL` | 对话 | 如 `deepseek-v4-1-flash`；可用 `HAIMACLOUD_API_HOST` / `HAIMACLOUD_API_Key` 兜底 |
 | `LLM_EMBEDDING_MODEL` | 嵌入模型名 | `text-embedding-v4`（1024 维） |
 | `EMBEDDING_BASE_URL` / `EMBEDDING_API_KEY` | 嵌入服务，留空则沿用 `LLM_*` | `https://api.example.com/v1`（示例） |
+
+Windows 开发机可以直接用用户环境变量 `HAIMACLOUD_API_HOST` / `HAIMACLOUD_API_Key`
+提供对话与嵌入（`LLM_BASE_URL` / `LLM_API_KEY` / `EMBEDDING_*` 留空即可）；
+显式配置的 `LLM_*` 优先于环境变量。
 
 三种组合与后果：
 
 | 组合 | 检索通道 | 说明 |
 | --- | --- | --- |
 | 对话+嵌入同一家（都填 `LLM_*`） | `semantic` / `hybrid` | 单供应商最省心 |
-| 对话 DeepSeek 官方 + 嵌入另指一家 | `semantic` / `hybrid` | **当前配置**；DeepSeek 无嵌入时的唯一办法 |
+| 对话 DeepSeek 官方 + 嵌入另指一家 | `semantic` / `hybrid` | DeepSeek 无嵌入时的唯一办法 |
 | `LLM_EMBEDDING_MODEL` 留空 | `keyword` | 语义检索关闭，界面显示 `channel=keyword`，答案质量明显下降 |
 
 改完 `LLM_*` / `EMBEDDING_*` 后必须重建 backend 镜像或重启容器：

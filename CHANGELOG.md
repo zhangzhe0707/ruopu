@@ -19,12 +19,14 @@
 - RLS 专项新增 2 条用例：子表（`chat_messages` / `chunks`）不带 WHERE 的裸查询只看到本租户；跨租户访问会话与文档子资源一律 404；
 - CI：`scripts/ci.sh` 增加运营台单测（15 项）与 FDE 工具单测（21 项）两关；配置 `RUOPU_TEST_DATABASE_URL` 时追加 PostgreSQL + RLS 全量；GitHub Actions 新增 `pg-rls`（pgvector/pg16 + 最小权限角色）与 `e2e-ui`（Playwright）两个作业；Playwright 支持 `E2E_CHANNEL=` 切换到自带 Chromium；
 - `docs/security.md` 记录 40 处租户过滤基线的逐项复核结论。
+- 模型凭据支持 Windows 用户环境变量别名 `HAIMACLOUD_API_HOST` / `HAIMACLOUD_API_Key`（兜底 `LLM_BASE_URL` / `LLM_API_KEY`，显式 `LLM_*` 优先；主机只写域名时自动补 `https://` 与 `/v1`；离线测试夹具同步清除，避免误打真实上游）。
 
 ### 验证
 
-- SQLite：387 passed / 10 skipped（10 条为 PostgreSQL 专属用例）；
+- SQLite：397 passed / 10 skipped（10 条为 PostgreSQL 专属用例；含 10 条模型凭据别名用例）；
 - PostgreSQL + RLS（最小权限角色）：397 passed；
-- Playwright 交互 4/4；`scripts/e2e.py` 13/13（桩模型通道）。
+- Playwright 交互 4/4；`scripts/e2e.py` 13/13（桩模型通道）；
+- Windows 用户环境变量真实模型联调 8/8：探活 `mode=live`（`deepseek-v4-1-flash`）、真实嵌入 `semantic`、检索 `hybrid`、DSH 对话 `channel=dsh` 带引用、用量计量。
 
 ## [0.2.0] - 2026-12-26
 
