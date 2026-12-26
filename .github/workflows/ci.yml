@@ -42,3 +42,83 @@ jobs:
         with:
           name: ci-logs
           path: tmp/ci/
+
+  # PostgreSQL + pgvector + 行级安全：SQLite 下被跳过的 8 条用例（RLS / pgvector）
+  # 只有真库能跑。验证最小权限角色（NOSUPERUSER NOBYPASSRLS）下的全部后端用例。
+  pg-rls:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    services:
+      postgres:
+        image: pgvector/pgvector:pg16
+        env:
+          POSTGRES_USER: ruopu
+          POSTGRES_PASSWORD: ruopu-ci-owner-pw
+          POSTGRES_DB: ruopu_test
+        ports:
+          - 5432:5432
+        options: >-
+          --health-cmd "pg_isready -U ruopu -d ruopu_test"
+          --health-interval 5s
+          --health-timeout 5s
+          --health-retries 20
+    env:
+      DATABASE_URL: postgresql+psycopg://ruopu:ruopu-ci-owner-pw@127.0.0.1:5432/ruopu_test
+      RUOPU_APP_PASSWORD: ruopu-ci-app-pw-0123456789
+      RUOPU_TEST_DATABASE_URL: postgresql+psycopg://ruopu_app:ruopu-ci-app-pw-0123456789@127.0.0.1:5432/ruopu_test
+      RUOPU_TEST_SKIP_SCHEMA: "1"
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - name: 创建虚拟环境
+        run: python -m venv .venv
+
+      - name: 安装后端依赖
+        run: .venv/bin/pip install -q -r backend/requirements.txt
+
+      - name: 迁移并启用行级安全（最小权限角色 ruopu_app）
+        run: .venv/bin/python scripts/pg_rls_setup.py --migrate --apply --test-grants --role ruopu_app
+
+      - name: 后端全量（PostgreSQL + RLS）
+        run: |
+          cd backend
+          RUOPU_TEST_RLS=1 ../.venv/bin/python -m pytest -q --basetemp=../tmp/pytest-pg
+
+  # 浏览器关键交互（4 条 Playwright 路径）：起真实后端 + 前端，验「点得通」。
+  # 它需要可写库与登录态，在本地是独立脚本；流水线里单独一个作业，不拖慢主关卡。
+  e2e-ui:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: web/package-lock.json
+
+      - name: 创建虚拟环境
+        run: python -m venv .venv
+
+      - name: 安装后端依赖
+        run: .venv/bin/pip install -q -r backend/requirements.txt
+
+      - name: 安装前端依赖
+        run: cd web && npm ci --no-audit --no-fund
+
+      - name: 安装 Chromium（CI 无系统 Edge）
+        run: cd web && npx playwright install --with-deps chromium
+
+      - name: 交互验收（4 条关键路径）
+        run: E2E_CHANNEL= PY="$PWD/.venv/bin/python" bash scripts/e2e_ui.sh

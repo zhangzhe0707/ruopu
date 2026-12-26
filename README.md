@@ -202,9 +202,11 @@ python scripts/golden_suite.py     # 黄金用例集（core 层）；--tier all 
 bash scripts/selftest.sh           # 本地一键自测（起本地替身 → 后端 → 运行时 → 前端 → 冒烟）
 ```
 
-CI 门禁包含：租户过滤静态检查、后端全量、运行时、前端类型检查/单测/构建、运营台构建、
-五道设计审计（主题/无障碍/界面质量/动效/弹层作用域）、数字漂移门禁、国际化棘轮、内嵌 widget 构建。
-需要外部依赖的测试（PostgreSQL、Docker、OCR、真实模型、OIDC）按需用 `scripts/` 下的专项脚本运行。
+CI 门禁包含：租户过滤静态检查、后端全量、运行时、前端类型检查/单测/构建、运营台单测与构建、
+FDE 工具单测、五道设计审计（主题/无障碍/界面质量/动效/弹层作用域）、数字漂移门禁、国际化棘轮、
+内嵌 widget 构建。GitHub Actions 另有两个独立作业：`pg-rls`（pgvector/pg16 + 最小权限角色，
+跑 PostgreSQL + RLS 模式的后端全量，SQLite 下被跳过的 10 条用例在这里执行）与 `e2e-ui`
+（4 条 Playwright 关键交互）。需要外部依赖的测试（Docker、OCR、真实模型、OIDC）按需用 `scripts/` 下的专项脚本运行。
 详见 [docs/development.md](docs/development.md)。
 
 ## 文档索引

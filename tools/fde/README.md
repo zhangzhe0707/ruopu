@@ -55,5 +55,5 @@ python3 tools/fde/fde.py report --root /path/to/ruopu --offline
 ## 自测
 
 ```bash
-python3 tools/fde/tests/test_fde.py
+python3 tools/fde/tests/test_fde_cli.py
 ```

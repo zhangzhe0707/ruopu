@@ -1,6 +1,10 @@
 #!/usr/bin/env python
 """端到端验收脚本：一条命令跑完全部主链路，逐项输出结果、耗时与通道。
 
+每一步都带业务断言（`require`）：检索第一名是否为预期文档、引用是否非空、
+审批是否先挂起再执行、工作流是否真正成功、配额超限是否返回 429……
+不成立直接记为 FAIL，而不是「链路能跑通」就算通过。
+
 用法：
     python scripts/e2e.py                      # 默认 http://127.0.0.1:8080
     BASE=http://127.0.0.1:8080 python scripts/e2e.py
@@ -25,6 +29,16 @@ BASE = os.environ.get("BASE", "http://127.0.0.1:8080").rstrip("/")
 RUNTIME = os.environ.get("RUNTIME", "http://127.0.0.1:8090").rstrip("/")
 
 RESULTS: list[dict] = []
+
+
+def require(condition: bool, message: str) -> None:
+    """业务断言：不成立就抛错，由 step() 记为 FAIL。
+
+    以前各步骤只把观测值放进 detail，哪怕命中不是预期文档、配额没拦截、
+    工作流失败，也照样 PASS——链路通了不等于结果对。这里把预期写死。
+    """
+    if not condition:
+        raise AssertionError(message)
 
 
 def step(name: str, fn) -> dict:
@@ -119,12 +133,17 @@ def main() -> int:
         token = os.environ.get("INTERNAL_SERVICE_TOKEN") or (token_file.read_text().strip() if token_file.exists() else "")
         response = client.get(f"{RUNTIME}/healthz", headers={"x-internal-token": token})
         response.raise_for_status()
-        return response.json()
+        info = response.json()
+        require(info.get("kernel") == "deepseek-harness", f"内核应为 deepseek-harness，实际 {info.get('kernel')!r}")
+        require(bool(info.get("dsh_version")), "healthz 未返回 DSH 版本")
+        return info
 
     def health() -> dict:
         response = client.get(f"{BASE}/api/health")
         response.raise_for_status()
         info = response.json()
+        require(info.get("database", {}).get("ok") is True, "数据库健康检查未通过")
+        require("llm_configured" in info, "health 未返回 llm_configured")
         return {"status": info["status"], "database": info["database"], "llm_configured": info["llm_configured"]}
 
     def register() -> dict:
@@ -135,6 +154,7 @@ def main() -> int:
         )
         response.raise_for_status()
         data = response.json()
+        require(data["user"]["role"] == "owner", f"首个用户角色应为 owner，实际 {data['user']['role']!r}")
         state["token"] = data["access_token"]
         state["tenant_id"] = data["tenant"]["id"]
         state["user_id"] = data["user"]["id"]
@@ -145,12 +165,19 @@ def main() -> int:
     def add_member() -> dict:
         response = client.post(f"{BASE}/api/admin/members", json={"email": f"m-{uuid.uuid4().hex[:6]}@example.test", "role": "member"})
         response.raise_for_status()
+        require(response.json()["role"] == "member", "新增成员角色应为 member")
         return {"member": response.json()["email"], "role": response.json()["role"]}
 
     def login() -> dict:
         response = client.post(f"{BASE}/api/auth/login", json={"email": state["email"], "password": "Passw0rd!"})
         response.raise_for_status()
-        return {"channel": "password", "expires_at": response.json()["expires_at"]}
+        body = response.json()
+        require(body.get("token_type") == "bearer", f"令牌类型应为 bearer，实际 {body.get('token_type')!r}")
+        require(bool(body.get("access_token")), "登录未返回 access_token")
+        require(body["user"]["email"] == state["email"], "登录返回的用户与请求不一致")
+        require(body["tenant"]["id"] == state["tenant_id"], "登录返回的租户与注册时不一致")
+        require(bool(body.get("expires_at")), "登录未返回 expires_at")
+        return {"token_type": body["token_type"], "expires_at": body["expires_at"]}
 
     def upload() -> dict:
         samples = make_samples()
@@ -163,7 +190,10 @@ def main() -> int:
             )
             response.raise_for_status()
             body = response.json()
+            require(body["chunk_count"] > 0, f"{name} 没有切出任何分块")
+            require(body["embedding_channel"] in ("keyword", "semantic"), f"{name} 嵌入通道异常：{body['embedding_channel']!r}")
             kinds[name] = {"type": body["source_type"], "chunks": body["chunk_count"], "channel": body["embedding_channel"]}
+        require(len(kinds) == 6, f"应上传 6 种格式，实际 {len(kinds)}")
         return kinds
 
     def retrieve() -> dict:
@@ -181,6 +211,9 @@ def main() -> int:
             body = response.json()
             hits = body["hits"]
             top = hits[0]["title"] if hits else None
+            citation = hits[0]["citation"] if hits else None
+            require(top == expected, f"查询「{query}」第一名应为 {expected}，实际 {top!r}")
+            require(bool(citation), f"查询「{query}」命中缺少引用")
             out[query] = {"channel": body["channel"], "top": top, "hit": top == expected, "citation": hits[0]["citation"] if hits else None}
         return out
 
@@ -200,12 +233,16 @@ def main() -> int:
         second.raise_for_status()
         detail = client.get(f"{BASE}/api/chat/sessions/{chat_id}").json()
         replay = client.get(f"{BASE}/api/chat/sessions/{chat_id}/events?after_seq=2").json()
+        require(bool(body["citations"]), "带知识检索的对话没有返回引用")
+        require(len(detail["messages"]) == 4, f"两轮对话应有 4 条消息，实际 {len(detail['messages'])}")
+        replay_seqs = [m["seq"] for m in replay]
+        require(len(replay_seqs) == 2 and min(replay_seqs) > 2, f"after_seq=2 应只回放后两条，实际 {replay_seqs}")
         return {
             "channel": body["channel"],
             "transport": body["transport"],
             "citations": [c["citation"] for c in body["citations"]],
             "messages": len(detail["messages"]),
-            "replay_after_2": [m["seq"] for m in replay],
+            "replay_after_2": replay_seqs,
         }
 
     def tool_flow() -> dict:
@@ -219,12 +256,15 @@ def main() -> int:
         )
         invoked.raise_for_status()
         body = invoked.json()
+        require(body.get("status") == "pending_approval", f"高风险工具应挂起待审批，实际 {body.get('status')!r}")
+        require(bool(body.get("approval_id")), "待审批结果缺少 approval_id")
         approval_id = body["approval_id"]
         resumed = client.post(
             f"{BASE}/api/chat/sessions/{state['chat_id']}/resume",
             json={"approval_id": approval_id, "decision": "approved"},
         )
         resumed.raise_for_status()
+        require(resumed.json().get("status") == "executed", f"批准后应执行，实际 {resumed.json().get('status')!r}")
         return {
             "first_status": body["status"],
             "after_approval": resumed.json()["status"],
@@ -248,6 +288,9 @@ def main() -> int:
         run = client.post(f"{BASE}/api/workflows/{workflow_id}/run", json={"input": "端到端验收"})
         run.raise_for_status()
         body = run.json()
+        nodes = [a["node_key"] for a in body["artifacts"]]
+        require(body.get("status") == "succeeded", f"工作流应成功结束，实际 {body.get('status')!r}")
+        require(nodes == ["collect", "draft"], f"工作流节点应与定义一致，实际 {nodes}")
         return {"status": body["status"], "nodes": [a["node_key"] for a in body["artifacts"]], "executor": body["artifacts"][0]["executor"]}
 
     def schedule() -> dict:
@@ -261,6 +304,9 @@ def main() -> int:
         run.raise_for_status()
         body = run.json()
         history = client.get(f"{BASE}/api/schedules/{schedule_id}/runs").json()
+        require(body.get("ok") is True, "立即执行定时任务失败")
+        require(len(body.get("attempts", [])) >= 1, "定时任务没有执行记录")
+        require(len(history) >= 1, "定时任务历史为空")
         return {
             "next_run_at": created.json()["next_run_at"],
             "ok": body["ok"],
@@ -269,17 +315,31 @@ def main() -> int:
         }
 
     def quota_limit() -> dict:
+        # 前面的步骤已经消耗了 token，直接设 5 会让首次探活也 429。
+        # 先拿当前用量，再把额度压到「刚好多 1 个 token」：一次探活后必然越线。
+        current = client.patch(
+            f"{BASE}/api/billing/member-quotas",
+            json={"user_id": state["user_id"], "monthly_token_limit": 1_000_000_000, "note": "E2E 基线"},
+        )
+        current.raise_for_status()
+        used_before = int(current.json().get("used_tokens") or 0)
+        limit = used_before + 1
         client.patch(
             f"{BASE}/api/billing/member-quotas",
-            json={"user_id": state["user_id"], "monthly_token_limit": 5, "note": "E2E"},
+            json={"user_id": state["user_id"], "monthly_token_limit": limit, "note": "E2E"},
         )
         first = client.post(f"{BASE}/api/diagnostics/model/probe")
         second = client.post(f"{BASE}/api/diagnostics/model/probe")
         usage = client.get(f"{BASE}/api/billing/member-quotas").json()
+        require(first.status_code == 200, f"额度内首次探活应 200（used={used_before}, limit={limit}），实际 {first.status_code}")
+        require(second.status_code == 429, f"超额后探活应 429（limit={limit}），实际 {second.status_code}")
+        blocked = second.json().get("error", {}).get("message", "")
+        require(bool(blocked), "429 响应没有可读的拦截原因")
+        require("额度" in blocked, f"429 原因应指向成员额度，实际：{blocked}")
         return {
             "first_probe": first.status_code,
             "second_probe": second.status_code,
-            "blocked_reason": second.json().get("error", {}).get("message", "")[:120],
+            "blocked_reason": blocked[:120],
             "used_tokens": usage[0]["used_tokens"] if usage else None,
         }
 
@@ -289,6 +349,9 @@ def main() -> int:
         export = client.get(f"{BASE}/api/audit/export.csv")
         summary = client.get(f"{BASE}/api/usage/summary").json()
         billing = client.get(f"{BASE}/api/billing/summary").json()
+        require(len(rows) > 0, "审计列表为空")
+        require(export.status_code == 200 and export.text.strip().count("\n") > 1, "审计 CSV 导出为空或失败")
+        require(summary["tokens_used"] > 0, "用量汇总的 token 数为 0")
         return {
             "audit_entries": len(rows),
             "audit_actions": actions[:10],
@@ -328,4 +391,3 @@ def main() -> int:
 
 if __name__ == "__main__":
     raise SystemExit(main())
-

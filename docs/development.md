@@ -74,13 +74,21 @@ bash scripts/ci.sh
 2. 后端全量用例
 3. 运行时用例
 4. 前端类型检查 / 单测 / 构建
-5. 运营台类型检查与构建
-6. 主题审计、无障碍审计、界面质量审计、动效审计、弹层作用域审计（五道设计审计）
-7. 数字漂移门禁（`node scripts/gen_facts.mjs --check`）
-8. 国际化棘轮（`node scripts/check_i18n.mjs`）
-9. 内嵌 widget 构建
+5. 运营台类型检查、单测（15 项）与构建
+6. FDE 工具单测（21 项，`tools/fde/tests/test_fde_cli.py`）
+7. 主题审计、无障碍审计、界面质量审计、动效审计、弹层作用域审计（五道设计审计）
+8. 数字漂移门禁（`node scripts/gen_facts.mjs --check`）
+9. 国际化棘轮（`node scripts/check_i18n.mjs`）
+10. 内嵌 widget 构建
 
-需要外部依赖的测试（PostgreSQL、Docker 沙箱、OCR、真实模型、OIDC）不在 CI 内，按需用 `scripts/` 下的专项脚本运行。
+设了 `RUOPU_TEST_DATABASE_URL`（指向已启用 RLS 的 PostgreSQL 测试库、最小权限角色连接）时，
+`ci.sh` 末尾追加「PostgreSQL + RLS」后端全量；GitHub Actions 的 `pg-rls` 作业用
+`pgvector/pgvector:pg16` 服务容器自动跑这一轮——SQLite 下被跳过的 10 条 RLS / pgvector 用例
+只有这里才执行。
+
+GitHub Actions 的 `e2e-ui` 作业跑 4 条 Playwright 关键交互（登录、对话、审批、任务筛选）。
+本地等价命令是 `bash scripts/e2e_ui.sh`；CI 无系统 Edge，用 `E2E_CHANNEL=` 切到自带 Chromium。
+需要外部依赖的测试（Docker 沙箱、OCR、真实模型、OIDC）不在 CI 内，按需用 `scripts/` 下的专项脚本运行。
 
 ### 黄金用例集
 

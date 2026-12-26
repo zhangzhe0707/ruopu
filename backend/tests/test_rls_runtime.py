@@ -190,3 +190,82 @@ def test_sandbox_retention_purges_across_tenants_under_rls(client):
         purged = sandbox_service.purge_expired(session, days=7)
         session.commit()
     assert purged >= 1
+
+
+def test_child_tables_have_no_cross_tenant_rows_even_without_where(client):
+    """静态基线的 40 处集中在子表：即使代码忘了写 WHERE，RLS 也必须挡住别家租户的行。
+
+    chat_messages 与 chunks 都不带可直接查询的租户上下文，查询只按 session_id /
+    document_id 过滤；它们的安全性依赖父对象已按租户校验。这条用例换成「裸查询」
+    来验证数据库层兜底：租户甲不加任何条件，也只能读到自己的消息与分块。
+    """
+
+    _require_rls()
+    first, second = _two_tenants(client)
+    tenant_a = first["tenant"]["id"]
+    tenant_b = second["tenant"]["id"]
+
+    for account, label in ((first, "甲"), (second, "乙")):
+        chat = client.post("/api/chat/sessions", headers=auth_headers(account), json={"title": f"{label}的会话"})
+        assert chat.status_code == 200, chat.text
+        sent = client.post(
+            f"/api/chat/sessions/{chat.json()['id']}/messages",
+            headers=auth_headers(account),
+            json={"content": f"{label}租户的消息"},
+        )
+        assert sent.status_code == 200, sent.text
+        doc = client.post(
+            "/api/knowledge/text",
+            headers=auth_headers(account),
+            json={"title": f"{label}文档", "content": f"{label}租户的内部制度，不得被其他租户看到。" * 4},
+        )
+        assert doc.status_code == 200, doc.text
+
+    with db.session_scope() as session:
+        with bound(session, TenantContext(tenant_id=tenant_a, role="owner")):
+            message_tenants = set(session.execute(text("select tenant_id from chat_messages")).scalars().all())
+            chunk_tenants = set(session.execute(text("select tenant_id from chunks")).scalars().all())
+
+    assert message_tenants == {tenant_a}
+    assert chunk_tenants == {tenant_a}
+    assert tenant_b not in message_tenants | chunk_tenants
+
+
+def test_cross_tenant_child_resource_endpoints_return_404_under_rls(client):
+    """子资源接口：拿到别家的会话 / 文档 ID 也读不到消息、块、版本与生命周期。"""
+
+    _require_rls()
+    first, second = _two_tenants(client)
+
+    chat = client.post("/api/chat/sessions", headers=auth_headers(first), json={"title": "甲的会话"})
+    assert chat.status_code == 200, chat.text
+    chat_id = chat.json()["id"]
+    sent = client.post(
+        f"/api/chat/sessions/{chat_id}/messages",
+        headers=auth_headers(first),
+        json={"content": "你好"},
+    )
+    assert sent.status_code == 200, sent.text
+
+    doc = client.post(
+        "/api/knowledge/text",
+        headers=auth_headers(first),
+        json={"title": "甲文档", "content": "甲租户内部制度，其他租户不可见。"},
+    )
+    assert doc.status_code == 200, doc.text
+    doc_id = doc.json()["id"]
+
+    for path in (
+        f"/api/chat/sessions/{chat_id}",
+        f"/api/chat/sessions/{chat_id}/events?after_seq=0",
+        f"/api/knowledge/documents/{doc_id}",
+        f"/api/knowledge/documents/{doc_id}/blocks",
+        f"/api/knowledge/documents/{doc_id}/versions",
+        f"/api/knowledge/documents/{doc_id}/lifecycle",
+    ):
+        response = client.get(path, headers=auth_headers(second))
+        assert response.status_code == 404, f"{path} 跨租户应 404，实际 {response.status_code}"
+
+    # 同一个 ID 对所属租户仍正常可读：证明上面的 404 来自租户边界，不是资源不存在
+    own = client.get(f"/api/chat/sessions/{chat_id}", headers=auth_headers(first))
+    assert own.status_code == 200 and len(own.json()["messages"]) == 2

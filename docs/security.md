@@ -42,6 +42,31 @@ MIGRATE_ON_STARTUP=0
 - 新增带 `tenant_id` 的表后，需要重跑 `scripts/pg_rls_setup.py --apply` 才会生成对应策略；
 - 部署引擎的 `data` 阶段会自动做 RLS 自检（`RLS_ENABLED=1` 时）。
 
+### 租户过滤基线复核（40 处，2026-12-26）
+
+`scripts/check_tenant_filters.py` 的棘轮基线里保留了 40 个「没有显式 tenant_id 条件」的调用点
+（35 条说明，见 `scripts/tenant_filter_baseline.json`）。逐条复核后的结论：
+
+| 类别 | 处数 | 依据 | 结论 |
+| --- | ---: | --- | --- |
+| 文档子表（`doc.py`：块、表格、版本、OCR 页、导入项、生命周期、质量） | 18 | 入口先经 `_document()` 按 `tenant_id` 取文档，子表按 `document_id` 读取 | 父对象已鉴权 |
+| 工作流（`flow.py`：版本、发布、人工任务、签核、运行） | 11 | `_workflow` / `_task` / `_state` 校验 `tenant_id`；发布与运行只引用本租户记录 | 父对象已鉴权 |
+| 会话消息（`chat.py`：详情、增量回放） | 2 | `get_session()` 同时限定 `tenant_id` 与 `user_id` | 父对象已鉴权 |
+| 数据源（`datasource.py`） | 2 | `receive_inbound` 以不可猜的 Webhook 令牌定位接入点后**显式绑定该租户上下文**；`replay_dead_letter` 的死信先按 `tenant_id` 过滤 | 设计内，需保护 Webhook 令牌 |
+| 其余（`extensions.decide`、`governance.regenerate`、`knowledge.delete_document`、`observability.feedback_overview`、`orchestration.run_workflow`、`rag.reindex`、`rag.locate`） | 7 | 审批单 / 会话 / 文档 / 反馈 / 运行记录均已按 `tenant_id` 过滤或校验后再按主键取子对象 | 父对象已鉴权 |
+
+复核未发现可直接越权的路径；唯一的「全局入口」是 Webhook 接入点（按设计如此）。
+数据库层兜底由 `backend/tests/test_rls_runtime.py` 验证，除原有 6 条外新增：
+
+- `test_child_tables_have_no_cross_tenant_rows_even_without_where`：租户甲对 `chat_messages` / `chunks`
+  做**不带 WHERE** 的裸查询，也只能读到自己的行（RLS 兜底，不依赖应用 SQL）；
+- `test_cross_tenant_child_resource_endpoints_return_404_under_rls`：拿到别家的会话 / 文档 ID，
+  会话详情、事件回放、文档详情、块、版本、生命周期全部 404，同一 ID 对本租户仍 200。
+
+这 10 条 RLS / pgvector 用例在 SQLite 下跳过，由 GitHub Actions 的 `pg-rls` 作业
+（`pgvector/pgvector:pg16` + 最小权限角色 `ruopu_app`）与 `ci.sh` 的
+`RUOPU_TEST_DATABASE_URL` 模式在真实 PostgreSQL 上执行。
+
 ## 3. 认证与账号安全
 
 - **凭据类型**：`Authorization: Bearer <access_token>`（登录换取）或 `X-API-Key: <租户 API Key>`；API Key 可停用/吊销，立即生效；

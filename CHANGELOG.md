@@ -2,6 +2,30 @@
 
 本文件格式遵循 [Keep a Changelog](https://keepachangelog.com/zh-CN/1.1.0/)，版本号遵循 [语义化版本](https://semver.org/lang/zh-CN/)。
 
+## [Unreleased]
+
+针对 2026-12-26 项目分析与测试报告的 P1 项收口。
+
+### 修复
+
+- 浏览器交互用例 `web/e2e/tasks.spec.ts`：造的是已完成任务却在「进行中」筛选下断言；改为验证「全部可见 → 进行中排除并显示空态 → 已完成可见 → 点击进详情」；
+- `scripts/e2e_ui.sh`：后台子 shell 的 PID 杀不掉 Windows 孙进程，残留进程占着数据库与端口、下一次跑会复用旧服务；改为 `exec` 启动、退出等端口释放、开跑前检测端口占用；
+- `fde_run_events.occurred_at_ms` 由 `INTEGER` 改为 `BIGINT`（毫秒时间戳超过 32 位；SQLite 不校验整数宽度，PostgreSQL 报 `NumericValueOutOfRange`），新增迁移 `backend/migrations/postgresql/011_fde_event_ms_bigint.sql`；
+- `tests/test_sandbox.py::test_purge_removes_expired_runs`：在行级安全下无租户会话插入 `sandbox_runs` 被策略拒绝，改用 `tenant_session` 绑定租户。
+
+### 新增
+
+- `scripts/e2e.py` 每步补齐业务断言：检索第一名、引用非空、消息条数与增量回放、审批先挂起后执行、工作流终态与节点、定时任务、配额 429、审计 CSV；
+- RLS 专项新增 2 条用例：子表（`chat_messages` / `chunks`）不带 WHERE 的裸查询只看到本租户；跨租户访问会话与文档子资源一律 404；
+- CI：`scripts/ci.sh` 增加运营台单测（15 项）与 FDE 工具单测（21 项）两关；配置 `RUOPU_TEST_DATABASE_URL` 时追加 PostgreSQL + RLS 全量；GitHub Actions 新增 `pg-rls`（pgvector/pg16 + 最小权限角色）与 `e2e-ui`（Playwright）两个作业；Playwright 支持 `E2E_CHANNEL=` 切换到自带 Chromium；
+- `docs/security.md` 记录 40 处租户过滤基线的逐项复核结论。
+
+### 验证
+
+- SQLite：387 passed / 10 skipped（10 条为 PostgreSQL 专属用例）；
+- PostgreSQL + RLS（最小权限角色）：397 passed；
+- Playwright 交互 4/4；`scripts/e2e.py` 13/13（桩模型通道）。
+
 ## [0.2.0] - 2026-12-26
 
 首个公开版本。合并了产品主线与 FDE 实施部署平台分支。

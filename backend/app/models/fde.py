@@ -10,7 +10,7 @@ from __future__ import annotations
 
 from datetime import datetime
 
-from sqlalchemy import Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
+from sqlalchemy import BigInteger, Boolean, DateTime, ForeignKey, Integer, String, Text, UniqueConstraint
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.models.base import Base, IdMixin, TimestampMixin
@@ -156,7 +156,9 @@ class FdeRunEvent(Base, IdMixin):
     log_digest: Mapped[str] = mapped_column(String(128), default="", nullable=False)
     blocker: Mapped[str] = mapped_column(String(300), default="", nullable=False)
     payload_json: Mapped[str] = mapped_column(Text, default="{}", nullable=False)
-    occurred_at_ms: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
+    # 毫秒时间戳（如 1798…）超出 32 位整数范围：PostgreSQL 的 INTEGER 上限约 21 亿，
+    # SQLite 不校验整数宽度，所以只有真库能发现。必须用 BIGINT。
+    occurred_at_ms: Mapped[int] = mapped_column(BigInteger, default=0, nullable=False)
     received_at: Mapped[datetime | None] = mapped_column(DateTime(timezone=True), nullable=True)
 
 

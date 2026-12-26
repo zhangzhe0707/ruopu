@@ -10,10 +10,12 @@
 #   CI=1 bash scripts/ci.sh         # 流水线：先按锁文件重装依赖再跑
 #   SKIP_INSTALL=1 bash scripts/ci.sh
 #
-# 覆盖：后端全量用例、运行时用例、前端类型检查/单测/构建、运营台构建、
-#       五道设计审计、租户过滤静态检查、数字漂移门禁、国际化棘轮。
+# 覆盖：后端全量用例、运行时用例、前端类型检查/单测/构建、运营台单测与构建、
+#       FDE 工具单测、五道设计审计、租户过滤静态检查、数字漂移门禁、国际化棘轮。
 # 不覆盖（需要外部依赖，另见 docs 与 B 部分说明）：真实模型、PostgreSQL、
 #       容器沙箱、OCR、OIDC —— 这些由 scripts/ 下的专项脚本按需执行。
+# 设了 RUOPU_TEST_DATABASE_URL（指向已启用 RLS 的 PostgreSQL 测试库）时，
+# 额外追加一轮「PostgreSQL + RLS」后端全量用例。
 set -uo pipefail
 
 ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -65,6 +67,8 @@ run "前端类型检查" bash -c "cd web && node node_modules/vue-tsc/bin/vue-ts
 run "前端单测" bash -c "cd web && node node_modules/vitest/vitest.mjs run"
 run "前端构建" bash -c "cd web && node node_modules/vite/bin/vite.js build"
 run "运营台类型检查与构建" bash -c "cd ops-web && node node_modules/typescript/bin/tsc --noEmit -p tsconfig.json && node node_modules/vite/bin/vite.js build"
+run "运营台单测" bash -c "cd ops-web && node node_modules/vitest/vitest.mjs run"
+run "FDE 工具单测" bash -c "'${PY}' tools/fde/tests/test_fde_cli.py"
 run "主题审计" bash -c "node design/scripts/audit-theme.mjs web/src"
 run "无障碍静态审计" bash -c "node design/scripts/audit-a11y.mjs"
 run "界面质量审计" bash -c "node design/scripts/audit-quality.mjs"
@@ -73,6 +77,10 @@ run "弹层作用域审计" bash -c "node design/scripts/audit-portal-css.mjs"
 run "数字漂移门禁" bash -c "node scripts/gen_facts.mjs --check"
 run "国际化棘轮" bash -c "node scripts/check_i18n.mjs"
 run "内嵌 widget 构建" bash -c "cd web && node node_modules/vite/bin/vite.js build --config vite.widget.config.ts"
+
+if [ -n "${RUOPU_TEST_DATABASE_URL:-}" ]; then
+  run "后端全量用例（PostgreSQL + RLS）" bash -c "cd backend && RUOPU_TEST_RLS=1 RUOPU_TEST_SKIP_SCHEMA=1 '${PY}' -m pytest -q --basetemp=../tmp/pytest-pg"
+fi
 
 echo
 echo "================ CI 汇总 ================"

@@ -15,7 +15,7 @@ from app.core import db
 from app.models.admin_dev import SandboxRun
 from app.services import sandbox as sandbox_service
 from app.services.sandbox import SandboxResult, redact
-from tests.conftest import auth_headers, register_tenant
+from tests.conftest import auth_headers, register_tenant, tenant_session
 
 
 def _tenant(client, email: str):
@@ -157,7 +157,9 @@ def test_purge_removes_expired_runs(client):
     tenant_id = owner["tenant"]["id"]
     old = datetime.now(timezone.utc).replace(tzinfo=None) - timedelta(days=30)
 
-    with db.session_scope() as session:
+    # 开启行级安全后，不带租户上下文的写入会被策略拒绝（新行没有 app.tenant_id）。
+    # 用租户作用域写、再以同一作用域核对，既能在 PG+RLS 下跑，也顺带证明 RLS 放行本租户。
+    with tenant_session(tenant_id) as session:
         fresh = SandboxRun(
             id="sbx_fresh",
             tenant_id=tenant_id,
@@ -183,6 +185,6 @@ def test_purge_removes_expired_runs(client):
         purged = sandbox_service.purge_expired(session, days=7)
     assert purged >= 1
 
-    with db.session_scope() as session:
+    with tenant_session(tenant_id) as session:
         assert session.get(SandboxRun, "sbx_stale") is None
         assert session.get(SandboxRun, "sbx_fresh") is not None
