@@ -1,0 +1,44 @@
+# Python
+__pycache__/
+*.py[cod]
+.venv/
+*.egg-info/
+.pytest_cache/
+
+# Node
+node_modules/
+dist/
+web/dist-widget/
+.vite/
+web/test-results/
+web/playwright-report/
+
+# Runtime data
+data/
+logs/
+*.db
+*.sqlite3
+
+# Local secrets
+.env
+.env.local
+.env.deploy
+deploy/secrets/
+deploy/tls/
+backups/
+
+# 本地临时工作目录（测试库、日志、截图、现场探针与证据等，全部不入库）
+tmp/
+
+# 设计过程预览（HTML + 截图过程产物）
+docs/design-previews/
+
+# 离线 wheelhouse（可用 scripts/fetch_wheels.sh 重新生成）
+vendor/wheels/
+
+# 部署时渲染出来的入口配置
+deploy/edge-rendered/
+
+# 部署引擎在目标机上生成的运行状态与快照（本地状态，不入库）。
+# 只锚定仓库根目录：写成 `fde/` 会连 `tools/fde/`（FDE CLI 与它的测试）一起吞掉。
+/fde/

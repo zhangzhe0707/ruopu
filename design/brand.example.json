@@ -1,0 +1,8 @@
+{
+  "productName": "客户产品名",
+  "tagline": "客户的一句话定位",
+  "accent": "#0f766e",
+  "accentHover": "#0d6259",
+  "accentPress": "#0a4f47",
+  "accentWash": "rgba(15, 118, 110, 0.08)"
+}

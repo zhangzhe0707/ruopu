@@ -1,0 +1,28 @@
+# 双机形态：应用节点不跑 PostgreSQL，数据层在独立的数据节点上。
+#
+# 这不是集群编排，只做「应用节点 + 数据节点」分离：
+#   - 数据节点：用 docker-compose.data-node.yml 起 postgres（见该文件）
+#   - 应用节点：主 compose + 本 override，DATABASE_URL 指向数据节点
+#
+# 前置条件：
+#   1) 数据节点已按 data-node.yml 起好 postgres，且应用节点能访问到它的 5432；
+#   2) .env.deploy 里有 POSTGRES_REMOTE_HOST / POSTGRES_REMOTE_PORT（engine 的 --data-host 会写）；
+#   3) 迁移仍在应用节点执行（migrate 连远端库），所以只跳过本地 postgres 容器。
+services:
+  # 本地不再起库。replicas: 0 + 清空依赖，避免 compose 等一个不会出现的容器。
+  postgres:
+    deploy:
+      replicas: 0
+
+  migrate:
+    depends_on: !reset []
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@${POSTGRES_REMOTE_HOST:?需要 POSTGRES_REMOTE_HOST}:${POSTGRES_REMOTE_PORT:-5432}/${POSTGRES_DB}
+
+  backend:
+    depends_on: !reset []
+    environment:
+      DATABASE_URL: postgresql+psycopg://${RUOPU_APP_ROLE:-ruopu_app}:${RUOPU_APP_PASSWORD}@${POSTGRES_REMOTE_HOST:?需要 POSTGRES_REMOTE_HOST}:${POSTGRES_REMOTE_PORT:-5432}/${POSTGRES_DB}
+
+  agent-runtime:
+    depends_on: !reset []

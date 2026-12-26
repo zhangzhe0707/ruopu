@@ -1,0 +1,353 @@
+/* 基础层：重置 + 排版 + 通用表面工具类。不含业务组件外观。
+   视觉基调：冷灰画布 + 白卡片；层次来自描边、极轻投影与留白，不铺纸纹。 */
+
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+}
+
+html,
+body,
+#app {
+  height: 100%;
+  margin: 0;
+}
+
+html {
+  background: var(--c-bg);
+}
+
+body.ruopu-body,
+body {
+  background-color: var(--c-bg);
+  color: var(--c-text);
+  font-family: var(--f-body);
+  font-size: var(--fs-body);
+  line-height: var(--lh-body);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+}
+
+h1,
+h2,
+h3,
+h4,
+p,
+figure,
+blockquote,
+dl,
+dd {
+  margin: 0;
+}
+
+ul,
+ol {
+  margin: 0;
+  padding: 0;
+  list-style: none;
+}
+
+button,
+input,
+select,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  padding: 0;
+  cursor: pointer;
+}
+
+a {
+  color: var(--c-accent);
+  text-decoration: none;
+}
+
+a:hover {
+  color: var(--c-accent-hover);
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+code,
+kbd,
+samp,
+pre,
+.is-mono {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+::selection {
+  background: var(--c-accent-wash-2);
+  color: var(--c-text);
+}
+
+:focus-visible {
+  outline: var(--focus-ring);
+  outline-offset: var(--focus-offset);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--c-line-strong) transparent;
+}
+
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
+}
+
+*::-webkit-scrollbar-thumb {
+  background: var(--c-line-strong);
+  border-radius: var(--r-pill);
+}
+
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+/* ---- 通用排版工具 ---- */
+.meta {
+  font-family: var(--f-mono);
+  font-size: var(--fs-meta);
+  letter-spacing: var(--ls-meta);
+  color: var(--c-text-mute);
+}
+
+.num {
+  font-family: var(--f-mono);
+  font-variant-numeric: tabular-nums;
+}
+
+.muted {
+  color: var(--c-text-mute);
+}
+
+.dim {
+  color: var(--c-text-dim);
+}
+
+.accent {
+  color: var(--c-accent);
+}
+
+.truncate {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+/* ---- 卡片：界面里所有分组的唯一容器形态 ---- */
+.surface,
+.surface-raised,
+.glass,
+.card {
+  background: var(--c-surface);
+  border: 1px solid var(--c-line);
+  border-radius: var(--r-2);
+  box-shadow: var(--shadow-2);
+}
+
+.glass {
+  background: var(--glass-bg);
+  border-color: var(--glass-border);
+  backdrop-filter: blur(var(--glass-blur));
+}
+
+.card {
+  display: flex;
+  flex-direction: column;
+  min-width: 0;
+  overflow: hidden;
+}
+
+.card__head {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-4) var(--sp-5);
+  border-bottom: 1px solid var(--c-line);
+  min-height: 48px;
+}
+
+.card__title {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-3);
+  font-family: var(--f-body);
+  font-size: var(--fs-sm);
+  font-weight: 600;
+  letter-spacing: var(--ls-tight);
+  color: var(--c-text);
+}
+
+.card__sub {
+  font-size: var(--fs-meta);
+  color: var(--c-text-mute);
+  font-weight: 400;
+}
+
+.card__actions {
+  display: flex;
+  align-items: center;
+  gap: var(--sp-2);
+}
+
+.card__body {
+  padding: var(--sp-5);
+  min-width: 0;
+}
+
+.card__body--flush {
+  padding: 0;
+}
+
+.card__foot {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--sp-4);
+  padding: var(--sp-3) var(--sp-5);
+  border-top: 1px solid var(--c-line);
+  background: var(--c-surface-2);
+  font-size: var(--fs-meta);
+  color: var(--c-text-mute);
+}
+
+/* ---- 状态徽标：色块 + 圆点，替代纯文字状态 ---- */
+.badge {
+  display: inline-flex;
+  align-items: center;
+  gap: 5px;
+  height: 22px;
+  padding: 0 8px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--c-line);
+  background: var(--c-surface-2);
+  font-size: var(--fs-meta);
+  font-weight: 500;
+  line-height: 1;
+  color: var(--c-text-dim);
+  white-space: nowrap;
+}
+
+.badge::before {
+  content: "";
+  width: 6px;
+  height: 6px;
+  border-radius: 50%;
+  background: currentColor;
+  opacity: 0.85;
+}
+
+.badge--plain::before {
+  display: none;
+}
+
+.badge--ok {
+  border-color: var(--c-ok-border);
+  background: var(--c-ok-wash);
+  color: var(--c-ok);
+}
+
+.badge--warn {
+  border-color: var(--c-warn-border);
+  background: var(--c-warn-wash);
+  color: var(--c-warn);
+}
+
+.badge--danger {
+  border-color: var(--c-danger-border);
+  background: var(--c-danger-wash);
+  color: var(--c-danger);
+}
+
+.badge--info {
+  border-color: var(--c-accent-border);
+  background: var(--c-accent-wash);
+  color: var(--c-accent);
+}
+
+/* 状态单元：灯位 + 文字（沿用旧类名） */
+.state-cell {
+  display: inline-flex;
+  align-items: center;
+  gap: var(--sp-2);
+  font-size: var(--fs-meta);
+  color: var(--c-text-dim);
+  white-space: nowrap;
+}
+
+/* ---- 页面骨架：外层负责滚动，内容区限宽居中 ---- */
+.view {
+  min-height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.view-body {
+  flex: 1 1 auto;
+  min-height: 0;
+  padding: var(--sp-8) var(--pad-page) var(--sp-9);
+  width: 100%;
+  max-width: var(--w-content);
+  margin: 0 auto;
+  display: flex;
+  flex-direction: column;
+  gap: var(--sp-5);
+}
+
+.view-body--wide {
+  max-width: none;
+}
+
+.hairline-top {
+  border-top: 1px solid var(--c-line);
+}
+
+.hairline-bottom {
+  border-bottom: 1px solid var(--c-line);
+}
+
+/* ---- 表单栅格：两列起，窄屏回落单列 ---- */
+.form-grid {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--sp-5);
+}
+
+@media (max-width: 1100px) {
+  :root {
+    --pad-page: var(--pad-page-sm);
+  }
+
+  .form-grid {
+    grid-template-columns: minmax(0, 1fr);
+  }
+}
+
+/*
+ * ---- 动效兜底：一处覆盖全站 ----
+ *
+ * 用户要求减少动态效果时，动画时长压到 0.01ms 而不是 0：0 会让部分浏览器
+ * 直接跳过 animationend/transitionend，依赖这些事件的逻辑（比如弹层卸载）会卡住。
+ * 这里统一兜底，各构件不必逐个再写一遍 prefers-reduced-motion。
+ */
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

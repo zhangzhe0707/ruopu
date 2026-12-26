@@ -1,0 +1,17 @@
+name: ruopu-sandbox
+
+services:
+  sandbox-runner:
+    build:
+      context: .
+      dockerfile: Dockerfile
+    read_only: true
+    network_mode: none
+    mem_limit: 256m
+    cpus: 0.5
+    security_opt:
+      - no-new-privileges:true
+    tmpfs:
+      - /tmp:size=16m
+    stdin_open: true
+

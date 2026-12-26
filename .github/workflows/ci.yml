@@ -1,0 +1,44 @@
+# GitHub Actions 入口：只负责准备环境，关卡逻辑全在 scripts/ci.sh。
+#
+# GitHub 是主站（Issue / PR / CI），Gitee 是代码镜像；两边跑同一份脚本，
+# 口径才不会分叉。
+name: ci
+
+on:
+  push:
+    branches: [master, main]
+  pull_request:
+
+jobs:
+  verify:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+          cache: pip
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "24"
+          cache: npm
+          cache-dependency-path: |
+            agent-runtime/package-lock.json
+            web/package-lock.json
+            ops-web/package-lock.json
+
+      - name: 创建虚拟环境
+        run: python -m venv .venv
+
+      - name: 依赖 + 全部关卡
+        run: CI=1 bash scripts/ci.sh
+
+      - name: 失败时保留日志
+        if: failure()
+        uses: actions/upload-artifact@v4
+        with:
+          name: ci-logs
+          path: tmp/ci/

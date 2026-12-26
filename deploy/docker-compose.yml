@@ -1,0 +1,270 @@
+# Ruopu 单实例生产编排。
+#
+# 三条硬规则（每一条都对应一次真实踩坑）：
+#   1) 密钥没有默认值。`${VAR:?msg}` 让缺失或空值在 `compose up` 阶段直接失败，
+#      而不是悄悄用 "ruopu" / "dev-jwt-secret" 起一套谁都进得来的系统。
+#   2) 迁移与应用分开。migrate 用所有者身份跑完迁移、建最小权限角色、应用 RLS 后退出；
+#      应用只拿 ruopu_app（NOSUPERUSER NOBYPASSRLS），没有建表权限。
+#   3) 就绪而不是启动。依赖关系全部用 service_healthy / service_completed_successfully，
+#      service_started 只保证进程被拉起，不保证能服务请求。
+name: ruopu
+
+x-logging: &logging
+  logging:
+    driver: json-file
+    options:
+      max-size: "20m"
+      max-file: "5"
+
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    environment:
+      POSTGRES_USER: ${POSTGRES_USER:?需要 POSTGRES_USER}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?需要 POSTGRES_PASSWORD（不要使用示例值）}
+      POSTGRES_DB: ${POSTGRES_DB:?需要 POSTGRES_DB}
+      POSTGRES_INITDB_ARGS: "--encoding=UTF8 --locale=C.UTF-8"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./postgres/init:/docker-entrypoint-initdb.d:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U $${POSTGRES_USER} -d $${POSTGRES_DB} -h 127.0.0.1"]
+      interval: 5s
+      timeout: 5s
+      retries: 30
+      start_period: 20s
+    restart: unless-stopped
+    <<: *logging
+
+  # 一次性迁移：建表 → 建最小权限角色 → 授权 → 应用 RLS。跑完即退出。
+  migrate:
+    image: ruopu-migrate:latest
+    build:
+      context: ..
+      dockerfile: deploy/docker/backend.Dockerfile
+      args:
+        PIP_INDEX: ${PIP_INDEX:-https://pypi.tuna.tsinghua.edu.cn/simple}
+    command: ["python", "/app/scripts/pg_rls_setup.py", "--apply", "--migrate"]
+    environment:
+      DATABASE_URL: postgresql+psycopg://${POSTGRES_USER}:${POSTGRES_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RUOPU_APP_PASSWORD: ${RUOPU_APP_PASSWORD:?需要 RUOPU_APP_PASSWORD}
+      RUOPU_DATA_DIR: /data
+      RUOPU_SKIP_ENV_FILES: "1"
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
+      # 嵌入单请求条数：上游硬上限常见为 10，超出直接 400；大文档必须分批。
+      EMBED_BATCH_SIZE: ${EMBED_BATCH_SIZE:-10}
+      EMBED_CONCURRENCY: ${EMBED_CONCURRENCY:-4}
+      EMBED_TIMEOUT_SECONDS: ${EMBED_TIMEOUT_SECONDS:-30}
+    depends_on:
+      postgres:
+        condition: service_healthy
+    restart: "no"
+    <<: *logging
+
+  backend:
+    image: ruopu-backend:latest
+    build:
+      context: ..
+      dockerfile: deploy/docker/backend.Dockerfile
+      args:
+        PIP_INDEX: ${PIP_INDEX:-https://pypi.tuna.tsinghua.edu.cn/simple}
+    environment:
+      SALES_MODE: ${SALES_MODE:-saas}
+      APP_ENV: ${APP_ENV:-production}
+      # 最小权限角色：无建表权限、不是超级用户、不带 BYPASSRLS
+      DATABASE_URL: postgresql+psycopg://${RUOPU_APP_ROLE:-ruopu_app}:${RUOPU_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RLS_ENABLED: "1"
+      MIGRATE_ON_STARTUP: "0"
+      RUNTIME_URL: http://agent-runtime:8090
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?需要 INTERNAL_SERVICE_TOKEN}
+      JWT_SECRET: ${JWT_SECRET:?需要 JWT_SECRET}
+      CORS_ORIGINS: ${CORS_ORIGINS:?需要 CORS_ORIGINS（例如 https://agent.example.com:8443）}
+      LLM_BASE_URL: ${LLM_BASE_URL:-}
+      LLM_API_KEY: ${LLM_API_KEY:-}
+      LLM_MODEL: ${LLM_MODEL:-}
+      LLM_EMBEDDING_MODEL: ${LLM_EMBEDDING_MODEL:-}
+      # 嵌入可单独指向另一家服务：公网 DeepSeek 只有 chat、没有 /embeddings。
+      # 留空则沿用 LLM_BASE_URL / LLM_API_KEY。
+      EMBEDDING_BASE_URL: ${EMBEDDING_BASE_URL:-}
+      EMBEDDING_API_KEY: ${EMBEDDING_API_KEY:-}
+      EMBEDDING_DIM: ${EMBEDDING_DIM:-1024}
+      # 登录防爆破与输入上限：留空用代码默认值；私有化实例按需调宽/调严。
+      LOGIN_MAX_FAILURES: ${LOGIN_MAX_FAILURES:-}
+      LOGIN_IP_MAX_FAILURES: ${LOGIN_IP_MAX_FAILURES:-}
+      LOGIN_WINDOW_SECONDS: ${LOGIN_WINDOW_SECONDS:-}
+      LOGIN_LOCK_SECONDS: ${LOGIN_LOCK_SECONDS:-}
+      MAX_MESSAGE_CHARS: ${MAX_MESSAGE_CHARS:-}
+      # 留空按形态：saas 打开接口文档，private 关闭。
+      API_DOCS_ENABLED: ${API_DOCS_ENABLED:-}
+      PLATFORM_OPERATOR_EMAIL: ${PLATFORM_OPERATOR_EMAIL:-}
+      PLATFORM_OPERATOR_PASSWORD: ${PLATFORM_OPERATOR_PASSWORD:-}
+      # 私有化部署的归属锚点（部署脚本引导首个管理员时写入）：
+      # 未注册邮箱的失败登录记到该 owner 所在租户的审计里。
+      PRIVATE_OWNER_EMAIL: ${PRIVATE_OWNER_EMAIL:-}
+      RUOPU_DATA_DIR: /data
+      LOG_LEVEL: ${LOG_LEVEL:-INFO}
+    volumes:
+      - ruopu-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+    healthcheck:
+      test:
+        - CMD
+        - python
+        - -c
+        - |
+          import sys, urllib.request
+          try:
+              with urllib.request.urlopen("http://127.0.0.1:8080/api/health", timeout=3) as r:
+                  sys.exit(0 if r.status == 200 else 1)
+          except Exception:
+              sys.exit(1)
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 30s
+    restart: unless-stopped
+    <<: *logging
+
+  agent-runtime:
+    image: ruopu-agent-runtime:latest
+    build:
+      context: ..
+      dockerfile: deploy/docker/agent-runtime.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    environment:
+      # 容器内必须 0.0.0.0；回调地址必须是服务名
+      RUNTIME_HOST: 0.0.0.0
+      RUNTIME_PORT: "8090"
+      MODEL_GATEWAY_URL: http://backend:8080
+      INTERNAL_SERVICE_TOKEN: ${INTERNAL_SERVICE_TOKEN:?需要 INTERNAL_SERVICE_TOKEN}
+      RUOPU_DATA_DIR: /data
+      # 会话落到共享库：这是多副本的前提，也让「分片/重启后会话仍在」可验证
+      SESSION_STORE: postgres
+      SESSION_PG_URL: postgresql://${RUOPU_APP_ROLE:-ruopu_app}:${RUOPU_APP_PASSWORD}@postgres:5432/${POSTGRES_DB}
+      RUNTIME_MAX_TENANTS: ${RUNTIME_MAX_TENANTS:-8}
+      TENANT_MAX_CONCURRENCY: ${TENANT_MAX_CONCURRENCY:-2}
+      TURN_TIMEOUT_MS: ${TURN_TIMEOUT_MS:-90000}
+      TURN_MAX_OUTPUT_BYTES: ${TURN_MAX_OUTPUT_BYTES:-4194304}
+    volumes:
+      - ruopu-data:/data
+    depends_on:
+      postgres:
+        condition: service_healthy
+      migrate:
+        condition: service_completed_successfully
+      backend:
+        condition: service_healthy
+    healthcheck:
+      test:
+        - CMD
+        - node
+        - -e
+        - |
+          fetch("http://127.0.0.1:8090/healthz", { headers: { "X-Internal-Token": process.env.INTERNAL_SERVICE_TOKEN } })
+            .then((r) => process.exit(r.ok ? 0 : 1))
+            .catch(() => process.exit(1))
+      interval: 10s
+      timeout: 5s
+      retries: 12
+      start_period: 20s
+    restart: unless-stopped
+    <<: *logging
+
+  web:
+    image: ruopu-web:latest
+    build:
+      context: ..
+      dockerfile: deploy/docker/web.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${WEB_PORT:-3000}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    <<: *logging
+
+  ops-web:
+    image: ruopu-ops-web:latest
+    build:
+      context: ..
+      dockerfile: deploy/docker/ops-web.Dockerfile
+      args:
+        NPM_REGISTRY: ${NPM_REGISTRY:-https://registry.npmmirror.com}
+    # 运营台是 saas 形态的组件：私有化部署没有跨租户运营需求，默认不起它，
+    # `--profile ops` 才会出现（deploy_up.sh 按 SALES_MODE 决定）。
+    profiles: ["ops"]
+    depends_on:
+      backend:
+        condition: service_healthy
+    ports:
+      - "${OPS_PORT:-3001}:80"
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q -O /dev/null http://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    <<: *logging
+
+  # TLS 终止：租户端 443（opera 台 8444 仅在 saas 的 ops.conf 里出现）。
+  # 配置由 scripts/deploy_up.sh 从 deploy/docker/edge-*.conf.template 渲染到
+  # deploy/edge-rendered/ 后整目录挂进来——私有化形态少一个 server 块，
+  # 不会留下一个连不上后端的 8444 监听。
+  edge:
+    image: nginx:1.27-alpine
+    volumes:
+      - ./edge-rendered:/etc/nginx/conf.d:ro
+      - ./tls/fullchain.pem:/etc/nginx/tls/fullchain.pem:ro
+      - ./tls/privkey.pem:/etc/nginx/tls/privkey.pem:ro
+    ports:
+      - "${TLS_PORT:-8443}:443"
+      - "${TLS_OPS_PORT:-8444}:8444"
+      - "${HTTP_REDIRECT_PORT:-8088}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      web:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD-SHELL", "wget -q --no-check-certificate -O /dev/null https://127.0.0.1/healthz || exit 1"]
+      interval: 10s
+      timeout: 5s
+      retries: 6
+    restart: unless-stopped
+    <<: *logging
+
+  # 故障演练用的模型替身（OpenAI 兼容，可注入 429/500 超时/畸形响应）。
+  # 放在 profile 里：正常部署不会起它，`--profile drill` 才出现。
+  # 它只用于验证「上游出错时平台怎么表现」，不能作为模型可用性的证据。
+  mock-llm:
+    profiles: ["drill"]
+    image: python:3.12-slim-bookworm
+    command: ["python", "/app/tools/mock_llm/server.py", "--host", "0.0.0.0", "--port", "18101"]
+    volumes:
+      - ../tools/mock_llm:/app/tools/mock_llm:ro
+    # 端口映射只用于演练时从宿主机读 /__stats（断言"熔断后没有再打上游"）
+    ports:
+      - "${MOCK_LLM_PORT:-18101}:18101"
+    healthcheck:
+      test: ["CMD-SHELL", "python -c \"import urllib.request,sys; sys.exit(0 if urllib.request.urlopen('http://127.0.0.1:18101/health', timeout=3).status==200 else 1)\""]
+      interval: 5s
+      timeout: 5s
+      retries: 12
+    restart: unless-stopped
+    <<: *logging
+
+volumes:
+  pgdata:
+  ruopu-data:

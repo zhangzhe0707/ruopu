@@ -1,0 +1,29 @@
+# 行尾统一为 LF。
+#
+# 原因：Windows 上 core.autocrlf=true 会把脚本检出成 CRLF，脚本进了 WSL/Linux
+# 容器后 bash 直接把 `set -euo pipefail\r` 解析成非法选项，报
+# "set: pipefail: invalid option name"，整条部署链在第一步就断。
+# 这不只影响部署脚本，任何文本文件带 \r 都会在 Linux 下出怪问题，
+# 所以全局 `* text=auto eol=lf` 兜底，再对关键类型显式声明。
+* text=auto eol=lf
+
+*.sh            text eol=lf
+*.bash          text eol=lf
+Dockerfile*     text eol=lf
+*.conf          text eol=lf
+
+# 二进制资源保持原样，不能被行尾转换碰到
+*.png           binary
+*.jpg           binary
+*.jpeg          binary
+*.gif           binary
+*.ico           binary
+*.woff          binary
+*.woff2         binary
+*.ttf           binary
+*.otf           binary
+*.gz            binary
+*.zip           binary
+*.tar           binary
+*.tar.gz        binary
+*.dump          binary

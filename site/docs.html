@@ -1,0 +1,281 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>文档 — Ruopu</title>
+  <meta name="description" content="Ruopu 文档门户：架构、私有化与离线部署、配置、安全、运维、开发、API、FDE 实施手册与用户使用手册。">
+  <meta name="theme-color" content="#f4f6fa">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="canonical" href="https://zhangzhe0707.github.io/ruopu/docs.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="文档 — Ruopu">
+  <meta property="og:description" content="Ruopu 文档门户：架构、部署、安全、运维、FDE 与用户手册。">
+  <meta property="og:url" content="https://zhangzhe0707.github.io/ruopu/docs.html">
+  <meta property="og:image" content="https://zhangzhe0707.github.io/ruopu/assets/og.png">
+  <script>
+    (function () {
+      try {
+        document.documentElement.classList.add('js');
+        var saved = localStorage.getItem('ruopu-site-theme');
+        if (!saved) saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', saved);
+      } catch (error) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Ruopu 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16"/></svg>
+        </span>
+        <span class="brand-text"><strong>Ruopu</strong><small>Enterprise Agent Platform</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="主导航">
+        <a href="./#why">能力</a>
+        <a href="./#architecture">架构</a>
+        <a href="./#deploy">部署</a>
+        <a href="docs.html" aria-current="page">文档</a>
+        <a href="license.html">许可</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="切换到深色主题" title="切换主题">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+        </button>
+        <a class="btn btn-small btn-primary" href="https://github.com/zhangzhe0707/ruopu" target="_blank" rel="noopener">
+          GitHub
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="./">首页</a><span aria-hidden="true">/</span><span>文档</span>
+        </nav>
+        <p class="kicker">Documentation</p>
+        <h1>文档门户</h1>
+        <p class="lead">从第一次部署到日常运维、二次开发与 FDE 交付。文档与代码同仓维护，版本基线 v0.2.0；GitHub 为主站，Gitee 为镜像。</p>
+        <div class="search-row">
+          <label class="search-box">
+            <span class="visually-hidden" style="position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);">搜索文档</span>
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m16.5 16.5 4 4"/></svg>
+            <input type="search" placeholder="搜索文档标题、主题或关键词…" data-doc-search>
+          </label>
+          <span class="search-count" data-doc-count>显示全部文档</span>
+        </div>
+      </div>
+    </section>
+
+    <div class="container" style="padding-bottom:64px;">
+      <section class="doc-section" data-doc-section>
+        <h2>开始</h2>
+        <div class="doc-grid">
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>文档总索引</h3><span class="tag">入口</span></div>
+            <p>按角色推荐的阅读路径、文档约定与主站入口。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/README.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/README.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>快速上手</h3><span class="tag">用户</span></div>
+            <p>登录、任务与对话、知识库、审批、工作流与定时执行的入门路径。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/user-guide/01-%E5%BF%AB%E9%80%9F%E4%B8%8A%E6%89%8B.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/user-guide/01-%E5%BF%AB%E9%80%9F%E4%B8%8A%E6%89%8B.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>私有化与离线安装</h3><span class="tag">部署</span></div>
+            <p>目标机要求、一条命令安装、离线包、内网模型接法与首日检查。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/deployment.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/deployment.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="doc-section" data-doc-section>
+        <h2>架构与安全</h2>
+        <div class="doc-grid">
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>架构</h3><span class="tag">核心</span></div>
+            <p>控制面、DSH 运行时、数据层、模型网关与关键设计取舍。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/architecture.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/architecture.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>安全</h3><span class="tag">安全</span></div>
+            <p>租户隔离、认证、密钥、RLS、审批与审计的安全模型。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/security.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/security.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>接口约定</h3><span class="tag">API</span></div>
+            <p>接口分组、鉴权方式、错误格式与调试入口。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/api.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/api.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>工程事实</h3><span class="tag">生成</span></div>
+            <p>由脚本从源码扫描生成的表数、接口数、页面数与用例数。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/project-facts.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/project-facts.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="doc-section" data-doc-section>
+        <h2>部署与运维</h2>
+        <div class="doc-grid">
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>运维手册</h3><span class="tag">运维</span></div>
+            <p>备份恢复、故障演练、故障处置、升级与自动回滚。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/operations.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/operations.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>配置参考</h3><span class="tag">配置</span></div>
+            <p>环境变量清单、默认值、模型通道、数据库与安全开关。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/configuration.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/configuration.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>FDE 实施手册</h3><span class="tag">FDE</span></div>
+            <p>六阶段台账、十个 CLI 命令、部署引擎与验收判据。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/fde.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/fde.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="doc-section" data-doc-section>
+        <h2>开发、测试与评测</h2>
+        <div class="doc-grid">
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>开发与 CI</h3><span class="tag">开发</span></div>
+            <p>本地环境、提交门禁、CI 关卡与测试约定。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/development.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/development.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>黄金用例集</h3><span class="tag">发版</span></div>
+            <p>发版前最小可信集：core / live / model 三层，60 条用例。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/golden/README.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/golden/README.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>金标准评测集</h3><span class="tag">评测</span></div>
+            <p>120 问仿真实企业制度题库、检索与拒答评测、事实覆盖打分。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/eval-sets/README.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/eval-sets/README.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>更新记录</h3><span class="tag">版本</span></div>
+            <p>v0.2.0 首次公开版本的功能、修复与许可变更。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/CHANGELOG.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/CHANGELOG.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="doc-section" data-doc-section>
+        <h2>用户手册</h2>
+        <div class="doc-grid">
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>用户使用手册（12 篇）</h3><span class="tag">用户</span></div>
+            <p>任务与对话、知识库与数据源、能力与审批、工作流、模型接入、费用、团队身份、私有化首日与常见问题。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/user-guide/README.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/user-guide/README.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>私有化部署与首日</h3><span class="tag">部署</span></div>
+            <p>从安装完成到第一个管理员登录、首位成员与知识入库的首日清单。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/user-guide/09-%E7%A7%81%E6%9C%89%E5%8C%96%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%A6%96%E6%97%A5.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/docs/user-guide/09-%E7%A7%81%E6%9C%89%E5%8C%96%E9%83%A8%E7%BD%B2%E4%B8%8E%E9%A6%96%E6%97%A5.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+        </div>
+      </section>
+
+      <section class="doc-section" data-doc-section>
+        <h2>开源、许可与社区</h2>
+        <div class="doc-grid">
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>开源核心与商业版</h3><span class="tag">许可</span></div>
+            <p>双许可的边界、商业版范围、常见问题与授权联系。</p>
+            <div class="doc-links"><a href="license.html">站内页面</a><a class="secondary" href="https://github.com/zhangzhe0707/ruopu/blob/master/COMMERCIAL.md" target="_blank" rel="noopener">COMMERCIAL.md</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>贡献者协议（CLA）</h3><span class="tag">贡献</span></div>
+            <p>外部贡献的版权与再许可安排，以及如何在 PR 中确认同意。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/CLA.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/CLA.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>参与贡献</h3><span class="tag">社区</span></div>
+            <p>本地环境、提交门禁、代码约定与 GitHub Pull Request 流程。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/CONTRIBUTING.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>安全策略</h3><span class="tag">安全</span></div>
+            <p>支持版本、私密报告渠道、处理时限与漏洞范围。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/SECURITY.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/SECURITY.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>行为准则</h3><span class="tag">社区</span></div>
+            <p>Contributor Covenant 2.1 与报告方式。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/CODE_OF_CONDUCT.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/CODE_OF_CONDUCT.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+          <article class="doc-card" data-doc-card>
+            <div class="doc-top"><h3>路线图</h3><span class="tag">规划</span></div>
+            <p>0.3.x、中期与长期方向，以及开源核心与商业版边界。</p>
+            <div class="doc-links"><a href="https://github.com/zhangzhe0707/ruopu/blob/master/ROADMAP.md" target="_blank" rel="noopener">GitHub</a><a class="secondary" href="https://gitee.com/zhagnzhe0707/ruopu/blob/master/ROADMAP.md" target="_blank" rel="noopener">Gitee 镜像</a></div>
+          </article>
+        </div>
+      </section>
+
+      <div class="empty-filter" data-doc-empty>没有匹配的文档，换个关键词试试。</div>
+
+      <div class="notice-box" style="margin-top:26px;">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><circle cx="12" cy="12" r="9"/><path d="M12 11v5M12 8h.01"/></svg>
+        <div><strong>阅读提示：</strong>官网只提供文档索引；正文以 GitHub 仓库中的 Markdown 为准，Gitee 镜像同步同一份内容。文档里的命令默认在仓库根目录执行。</div>
+      </div>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="./" aria-label="Ruopu 首页">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16"/></svg>
+            </span>
+            <span class="brand-text"><strong>Ruopu</strong><small>Enterprise Agent Platform</small></span>
+          </a>
+          <p>可私有化的多租户企业 Agent 平台。开源核心 Apache-2.0，FDE 实施与部署引擎随 v0.2.0 一起发布。</p>
+        </div>
+        <div class="footer-col">
+          <h4>项目</h4>
+          <a href="https://github.com/zhangzhe0707/ruopu" target="_blank" rel="noopener">GitHub 主站</a>
+          <a href="https://gitee.com/zhagnzhe0707/ruopu" target="_blank" rel="noopener">Gitee 镜像</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/releases" target="_blank" rel="noopener">版本发布</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>
+        </div>
+        <div class="footer-col">
+          <h4>文档</h4>
+          <a href="docs.html">文档门户</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/architecture.md" target="_blank" rel="noopener">架构</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/deployment.md" target="_blank" rel="noopener">部署与离线安装</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/user-guide/README.md" target="_blank" rel="noopener">用户手册</a>
+        </div>
+        <div class="footer-col">
+          <h4>参与</h4>
+          <a href="https://github.com/zhangzhe0707/ruopu/issues" target="_blank" rel="noopener">Issue</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/pulls" target="_blank" rel="noopener">Pull Request</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/security/advisories/new" target="_blank" rel="noopener">安全报告</a>
+          <a href="license.html">许可与 CLA</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 The Ruopu Authors</span>
+        <span>Apache-2.0 core · Commercial license available</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>

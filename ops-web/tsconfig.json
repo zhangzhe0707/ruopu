@@ -1,0 +1,31 @@
+{
+  "compilerOptions": {
+    "target": "ES2022",
+    "module": "ESNext",
+    "moduleResolution": "bundler",
+    "strict": true,
+    "jsx": "preserve",
+    "resolveJsonModule": true,
+    "esModuleInterop": true,
+    "skipLibCheck": true,
+    "noEmit": true,
+    "types": ["vite/client", "node"],
+    "baseUrl": ".",
+    "paths": {
+      "@/*": ["./src/*"],
+      "@design": ["../design/index.ts"],
+      "@design/*": ["../design/*"],
+      "vue": ["./node_modules/vue"],
+      "reka-ui": ["./node_modules/reka-ui"]
+    }
+  },
+  "include": [
+    "src/**/*.ts",
+    "src/**/*.d.ts",
+    "src/**/*.vue",
+    "../design/**/*.ts",
+    "../design/**/*.vue",
+    "vite.config.ts",
+    "vitest.config.ts"
+  ]
+}

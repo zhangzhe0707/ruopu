@@ -1,0 +1,21 @@
+/** 通用动作与状态词。键名按「域.用途」组织，便于在模板里 grep。 */
+export default {
+  'common.save': '保存',
+  'common.cancel': '取消',
+  'common.delete': '删除',
+  'common.retry': '重试',
+  'common.refresh': '刷新',
+  'common.copy': '复制',
+  'common.close': '关闭',
+  'common.search': '搜索',
+  'common.create': '新建',
+  'common.edit': '编辑',
+  'common.confirm': '确认',
+  'common.back': '返回',
+  'common.loading': '加载中',
+  'common.empty': '还没有内容',
+  'common.failed': '加载失败',
+  'common.unknown': '结果未知',
+  'common.unknownHint': '请求可能已被受理，刷新后再确认',
+  'common.needLogin': '登录状态已失效，请重新登录',
+} as const

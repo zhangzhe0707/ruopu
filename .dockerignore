@@ -1,0 +1,20 @@
+# 构建上下文要小且干净：默认会带上 tmp/（约 1.1 GB 的测试库与截图）与各端 node_modules，
+# 发送上下文就要几分钟，还会把本地数据和证书打进镜像层。
+.git
+.venv
+**/node_modules
+**/dist
+**/__pycache__
+**/*.pyc
+tmp
+backups
+docs
+eval-sets
+data
+deploy/tls
+deploy/secrets
+ops-web/dist
+web/dist
+.env
+.env.deploy
+*.log

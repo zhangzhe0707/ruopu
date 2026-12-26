@@ -1,0 +1,293 @@
+/*
+ * Ruopu 设计令牌 · 双主题（浅色为默认，深色完整覆盖）
+ *
+ * 视觉：产品控制台——冷灰画布上浮白卡片，1px 描边 + 极轻双层投影建立层次，
+ *      墨黑承担主行动，靛蓝只用于焦点、选中、链接与数据强调。
+ * 主题：<html data-theme="light|dark">，:root 即浅色；默认值由 design/lib/theme.ts 写入并持久化。
+ * 约束：本文件是唯一颜色来源，组件只允许引用变量。
+ * 共享：web（租户端）与 ops-web（运营端）都引用本文件。
+ */
+
+:root {
+  /* ============ 浅色主题（默认） ============ */
+  color-scheme: light;
+
+  /* ---- 面：画布、卡片、次级底、悬停底、凹陷（输入框） ---- */
+  --c-void: #eef1f6;
+  --c-bg: #f4f6fa;
+  --c-surface: #ffffff;
+  --c-surface-2: #f8fafc;
+  --c-surface-3: #eef2f7;
+  --c-sunken: #f7f9fc;
+
+  /* ---- 描边 ---- */
+  --c-line: #e6eaf1;
+  --c-line-strong: #d3dae6;
+  --c-line-accent: #c3ccff;
+
+  /* ---- 文本 ---- */
+  --c-text: #0b1220;
+  --c-text-dim: #475467;
+  --c-text-mute: #667085;
+  --c-text-invert: #ffffff;
+
+  /* ---- 唯一强调色：靛蓝（焦点、选中、链接、数据强调） ---- */
+  --c-accent: #3d5afe;
+  --c-accent-hover: #2f49e0;
+  --c-accent-press: #2740c4;
+  --c-accent-dim: #8f9dff;
+  --c-accent-wash: rgba(61, 90, 254, 0.07);
+  --c-accent-wash-2: rgba(61, 90, 254, 0.12);
+
+  /* ---- 主行动色：墨黑。实心按钮用它，强调色留给状态与焦点 ---- */
+  --c-action: #101828;
+  --c-action-hover: #1d2939;
+  --c-action-press: #0c111d;
+
+  /* ---- 需要你处理：琥珀，只用于待办与警示 ---- */
+  --c-attention: #b54708;
+  --c-attention-wash: rgba(181, 71, 8, 0.08);
+
+  /* ---- 信号与灯位 ---- */
+  --c-signal: var(--c-accent);
+  --c-lamp: #3d5afe;
+  --c-lamp-soft: rgba(61, 90, 254, 0.12);
+  --c-lamp-edge: #2f49e0;
+
+  /* ---- 状态色：完成 / 待处理 / 故障 ---- */
+  --c-ok: #067647;
+  --c-ok-edge: #05603a;
+  --c-ok-wash: rgba(6, 118, 71, 0.08);
+  --c-warn: #b54708;
+  --c-warn-edge: #93370d;
+  --c-warn-wash: rgba(181, 71, 8, 0.08);
+  --c-fault: #b42318;
+  --c-fault-edge: #912018;
+  --c-fault-wash: rgba(180, 35, 24, 0.08);
+  --c-danger: var(--c-fault);
+  --c-danger-edge: var(--c-fault-edge);
+  --c-danger-wash: var(--c-fault-wash);
+  --c-off: #cbd5e1;
+
+  /* ---- 徽标描边 ---- */
+  --c-ok-border: rgba(6, 118, 71, 0.24);
+  --c-warn-border: rgba(181, 71, 8, 0.24);
+  --c-danger-border: rgba(180, 35, 24, 0.24);
+  --c-accent-border: rgba(61, 90, 254, 0.28);
+
+  /* ---- 遮罩 ---- */
+  --c-scrim: rgba(12, 17, 29, 0.44);
+
+  /* ---- 旧变量名别名：构件沿用，语义映射到新色板 ---- */
+  --c-plate: var(--c-surface);
+  --c-plate-2: var(--c-surface-2);
+  --c-groove: var(--c-line);
+  --c-groove-strong: var(--c-line-strong);
+  --c-etch: var(--c-text-dim);
+  --c-muted: var(--c-text-mute);
+  --c-ink: var(--c-text);
+
+  /* ---- 底纹：保留变量名，实际不再铺网格（产品界面靠卡片分层，不靠纸纹） ---- */
+  --c-grid-line: rgba(11, 18, 32, 0.02);
+
+  /* ---- 层次：两层极轻投影，卡片浮起但不脏 ---- */
+  --shadow-1: 0 1px 2px rgba(16, 24, 40, 0.05);
+  --shadow-2: 0 1px 2px rgba(16, 24, 40, 0.05), 0 1px 3px rgba(16, 24, 40, 0.07);
+  --shadow-3: 0 12px 28px -12px rgba(16, 24, 40, 0.22);
+  --shadow-pop: 0 20px 48px -16px rgba(16, 24, 40, 0.26);
+
+  /* ---- 玻璃层：只用于顶栏与浮层，浅色下接近实色 ---- */
+  --glass-bg: rgba(255, 255, 255, 0.86);
+  --glass-border: rgba(11, 18, 32, 0.07);
+  --glass-blur: 12px;
+  --glass-highlight: linear-gradient(180deg, rgba(255, 255, 255, 0.55), rgba(255, 255, 255, 0) 60%);
+
+  /* ---- 克制的渐变：只用于强调块与图表 ---- */
+  --grad-panel: linear-gradient(180deg, rgba(61, 90, 254, 0.05), rgba(61, 90, 254, 0) 55%);
+  --grad-accent: linear-gradient(135deg, #3d5afe, #6c7dff);
+
+  /* ============ 以下为非颜色令牌，两套主题共用 ============ */
+
+  /* ---- 字体：展示体给标题性格，正文字体管阅读，等宽体管数据与编号 ---- */
+  --f-display: "Archivo", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+  --f-body: "IBM Plex Sans", "Noto Sans SC", "Segoe UI", system-ui, sans-serif;
+  --f-sans: var(--f-body);
+  --f-mono: "IBM Plex Mono", "SF Mono", "Cascadia Mono", Consolas, monospace;
+
+  /* ---- 字阶：13px 界面基准，14px 正文，28px 页标题 ---- */
+  --fs-micro: 11px;
+  --fs-meta: 12px;
+  --fs-sm: 13px;
+  --fs-body: 14px;
+  --fs-lead: 16px;
+  --fs-md: 18px;
+  --fs-title: 20px;
+  --fs-display: 28px;
+  --fs-hero: 34px;
+  --lh-tight: 1.25;
+  --lh-snug: 1.5;
+  --lh-body: 1.65;
+  --ls-display: -0.02em;
+  --ls-tight: -0.01em;
+  --ls-meta: 0.02em;
+  --ls-micro: 0.06em;
+
+  /* ---- 间距 ---- */
+  --sp-1: 2px;
+  --sp-2: 4px;
+  --sp-3: 8px;
+  --sp-4: 12px;
+  --sp-5: 16px;
+  --sp-6: 20px;
+  --sp-7: 24px;
+  --sp-8: 32px;
+  --sp-9: 48px;
+  --sp-10: 64px;
+
+  /* ---- 圆角：控件 8，卡片 12，浮层 14 ---- */
+  --r-0: 4px;
+  --r-1: 7px;
+  --r-2: 10px;
+  --r-3: 14px;
+  --r-pill: 999px;
+
+  /* ---- 尺寸与密度 ---- */
+  --h-rail: 60px;
+  --h-nav: 52px;
+  --h-ctl: 34px;
+  --h-ctl-sm: 30px;
+  --h-ctl-lg: 42px;
+  --h-row: 48px;
+  --h-row-head: 38px;
+  --w-sidebar: 232px;
+  --w-sidebar-collapsed: 64px;
+  --w-palette: 680px;
+  --w-content: 1320px;
+  --lamp-size: 6px;
+  --lamp-size-lg: 8px;
+  --cut-plate: 8px;
+
+  /*
+   * ---- 动效：曲线按时序分工，时长分四档 ----
+   *
+   * 之前只有一条曲线、两档时长，入场退场共用，结果是「弹层硬切、悬停发木」。
+   * 三条曲线的分工来自物理直觉，不按美观选：
+   *   out       入场：快出慢停，切走时几乎察觉不到起点
+   *   in        退场：慢起快走，离开时不拖沓；退场永远比入场短（140 vs 180–240）
+   *   standard  位移与尺寸：前后对称，用于滑入、展开这类「移动」而非「出现」
+   * 不许用弹簧与回弹：与「克制、零装饰」的既有方向冲突。
+   */
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --ease-in: cubic-bezier(0.7, 0, 0.84, 0);
+  --ease-standard: cubic-bezier(0.2, 0.8, 0.2, 1);
+
+  /* 时长四档：悬停按下 / 淡入淡出 / 弹层进出 / 抽屉与页面级 */
+  --dur-1: 120ms;
+  --dur-2: 180ms;
+  --dur-3: 240ms;
+  --dur-4: 320ms;
+  /* 退场固定一档：只比 --dur-1 略长，保证「离开快于进入」 */
+  --dur-exit: 140ms;
+
+  /*
+   * 循环动效单独一档：它们不是「过渡」，不该套 120/180/240 的刻度。
+   * 只给三处用——加载转圈、骨架呼吸、状态点脉冲；其余一律一次性动画。
+   */
+  --dur-spin: 700ms;
+  --dur-loop: 1400ms;
+  --dur-pulse: 1800ms;
+  --ease-loop: ease-in-out;
+
+  /* 旧别名：40 个构件已在用，保留指向新令牌，避免一次性改全部引用 */
+  --dur-fast: var(--dur-1);
+  --dur: var(--dur-2);
+  --ease: var(--ease-standard);
+
+  /* ---- 层级：固定刻度，不允许组件自造 z-index ---- */
+  --z-overlay: 60;
+  --z-popover: 70;
+  --z-toast: 80;
+
+  /* ---- 布局 ---- */
+  --grid-cell: 32px;
+  --pad-page: 40px;
+  --pad-page-sm: 24px;
+  --focus-ring: 2px solid var(--c-accent);
+  --focus-offset: 2px;
+}
+
+/* ============ 深色主题（完整覆盖） ============ */
+[data-theme="dark"] {
+  color-scheme: dark;
+
+  --c-void: #06090f;
+  --c-bg: #0a0e16;
+  --c-surface: #111826;
+  --c-surface-2: #172033;
+  --c-surface-3: #202b40;
+  --c-sunken: #0c121c;
+
+  --c-line: #232d40;
+  --c-line-strong: #33405a;
+  --c-line-accent: #3d4a7a;
+
+  --c-text: #eef2f9;
+  --c-text-dim: #a9b4c7;
+  --c-text-mute: #8b97ab;
+  --c-text-invert: #0b0f18;
+
+  --c-accent: #8fa1ff;
+  --c-accent-hover: #a3b2ff;
+  --c-accent-press: #7789ff;
+  --c-accent-dim: #4d5ea8;
+  --c-accent-wash: rgba(143, 161, 255, 0.10);
+  --c-accent-wash-2: rgba(143, 161, 255, 0.16);
+
+  --c-action: #f2f5fb;
+  --c-action-hover: #ffffff;
+  --c-action-press: #dfe5f0;
+
+  --c-attention: #fdb022;
+  --c-attention-wash: rgba(253, 176, 34, 0.12);
+
+  --c-signal: var(--c-accent);
+  --c-lamp: #8fa1ff;
+  --c-lamp-soft: rgba(143, 161, 255, 0.16);
+  --c-lamp-edge: #a3b2ff;
+
+  --c-ok: #4ade9b;
+  --c-ok-edge: #37c384;
+  --c-ok-wash: rgba(74, 222, 155, 0.12);
+  --c-warn: #fdb022;
+  --c-warn-edge: #e39a10;
+  --c-warn-wash: rgba(253, 176, 34, 0.12);
+  --c-fault: #f97066;
+  --c-fault-edge: #e05a4f;
+  --c-fault-wash: rgba(249, 112, 102, 0.12);
+  --c-danger: var(--c-fault);
+  --c-danger-edge: var(--c-fault-edge);
+  --c-danger-wash: var(--c-fault-wash);
+  --c-off: #3b465c;
+
+  --c-ok-border: rgba(74, 222, 155, 0.28);
+  --c-warn-border: rgba(253, 176, 34, 0.28);
+  --c-danger-border: rgba(249, 112, 102, 0.28);
+  --c-accent-border: rgba(143, 161, 255, 0.32);
+
+  --c-scrim: rgba(3, 6, 12, 0.66);
+
+  --c-grid-line: rgba(238, 242, 249, 0.02);
+
+  --shadow-1: 0 1px 2px rgba(0, 0, 0, 0.40);
+  --shadow-2: 0 1px 2px rgba(0, 0, 0, 0.45), 0 1px 3px rgba(0, 0, 0, 0.35);
+  --shadow-3: 0 16px 36px -16px rgba(0, 0, 0, 0.70);
+  --shadow-pop: 0 24px 56px -20px rgba(0, 0, 0, 0.78);
+
+  --glass-bg: rgba(17, 23, 37, 0.82);
+  --glass-border: rgba(238, 242, 249, 0.08);
+  --glass-blur: 14px;
+  --glass-highlight: linear-gradient(180deg, rgba(238, 242, 249, 0.06), rgba(238, 242, 249, 0) 60%);
+
+  --grad-panel: linear-gradient(180deg, rgba(143, 161, 255, 0.07), rgba(143, 161, 255, 0) 55%);
+  --grad-accent: linear-gradient(135deg, #8fa1ff, #b3c0ff);
+}

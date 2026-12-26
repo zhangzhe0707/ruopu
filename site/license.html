@@ -1,0 +1,223 @@
+<!doctype html>
+<html lang="zh-CN" data-theme="light">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>许可与贡献 — Ruopu</title>
+  <meta name="description" content="Ruopu 采用「开源核心 + 商业版」双许可：开源核心 Apache-2.0，商业版另行授权；外部贡献适用 CLA。">
+  <meta name="theme-color" content="#f4f6fa">
+  <link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+  <link rel="stylesheet" href="assets/site.css">
+  <link rel="canonical" href="https://zhangzhe0707.github.io/ruopu/license.html">
+  <meta property="og:type" content="website">
+  <meta property="og:title" content="许可与贡献 — Ruopu">
+  <meta property="og:description" content="开源核心 Apache-2.0，商业版企业模块与 SLA 另行授权。">
+  <meta property="og:url" content="https://zhangzhe0707.github.io/ruopu/license.html">
+  <meta property="og:image" content="https://zhangzhe0707.github.io/ruopu/assets/og.png">
+  <script>
+    (function () {
+      try {
+        document.documentElement.classList.add('js');
+        var saved = localStorage.getItem('ruopu-site-theme');
+        if (!saved) saved = window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+        document.documentElement.setAttribute('data-theme', saved);
+      } catch (error) {}
+    })();
+  </script>
+</head>
+<body>
+  <a class="skip-link" href="#main">跳到主要内容</a>
+
+  <header class="site-header">
+    <div class="container header-inner">
+      <a class="brand" href="./" aria-label="Ruopu 首页">
+        <span class="brand-mark" aria-hidden="true">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16"/></svg>
+        </span>
+        <span class="brand-text"><strong>Ruopu</strong><small>Enterprise Agent Platform</small></span>
+      </a>
+      <button class="nav-toggle" type="button" aria-label="打开导航" aria-expanded="false" aria-controls="site-nav">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M4 7h16M4 12h16M4 17h16"/></svg>
+      </button>
+      <nav class="site-nav" id="site-nav" aria-label="主导航">
+        <a href="./#why">能力</a>
+        <a href="./#architecture">架构</a>
+        <a href="./#deploy">部署</a>
+        <a href="docs.html">文档</a>
+        <a href="license.html" aria-current="page">许可</a>
+      </nav>
+      <div class="header-actions">
+        <button class="icon-btn theme-toggle" type="button" aria-label="切换到深色主题" title="切换主题">
+          <svg class="icon-moon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="M20.5 14.2A8.5 8.5 0 0 1 9.8 3.5 8.5 8.5 0 1 0 20.5 14.2Z"/></svg>
+          <svg class="icon-sun" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"><circle cx="12" cy="12" r="4"/><path d="M12 2v2M12 20v2M4.93 4.93l1.42 1.42M17.65 17.65l1.42 1.42M2 12h2M20 12h2M4.93 19.07l1.42-1.42M17.65 6.35l1.42-1.42"/></svg>
+        </button>
+        <a class="btn btn-small btn-primary" href="https://github.com/zhangzhe0707/ruopu" target="_blank" rel="noopener">
+          GitHub
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M7 17 17 7M8 7h9v9"/></svg>
+        </a>
+      </div>
+    </div>
+  </header>
+
+  <main id="main">
+    <section class="page-hero">
+      <div class="container">
+        <nav class="breadcrumb" aria-label="面包屑">
+          <a href="./">首页</a><span aria-hidden="true">/</span><span>许可与贡献</span>
+        </nav>
+        <p class="kicker">Licensing</p>
+        <h1>开源核心 + 商业版，双许可。</h1>
+        <p class="lead">仓库内公开代码以 Apache-2.0 授权，可免费自托管、二次开发与商业使用；商业版面向企业模块、长期支持、SLA 与定制交付，按单独签署的协议授权。</p>
+        <div class="hero-actions">
+          <a class="btn btn-primary" href="https://github.com/zhangzhe0707/ruopu/blob/master/COMMERCIAL.md" target="_blank" rel="noopener">阅读 COMMERCIAL.md</a>
+          <a class="btn btn-ghost" href="https://github.com/zhangzhe0707/ruopu/issues/new?template=commercial.yml" target="_blank" rel="noopener">咨询商业授权</a>
+        </div>
+      </div>
+    </section>
+
+    <div class="container" style="padding-bottom:72px;">
+      <div class="license-grid">
+        <article class="license-card">
+          <span class="badge">开源核心 · Apache-2.0</span>
+          <h3>本仓库全部公开代码</h3>
+          <p>任何人都可以免费使用、修改、分发与自托管，包括用于商业项目或对外提供服务。须保留 LICENSE、NOTICE 与第三方声明。</p>
+          <ul>
+            <li>多租户控制面与 Agent 运行时（DSH 内核）</li>
+            <li>租户端、平台运营台与共享设计层</li>
+            <li>FDE 实施工作台、六阶段部署引擎与实施 CLI</li>
+            <li>离线安装、备份恢复、故障演练、升级回滚</li>
+            <li>公开文档、黄金用例与金标准评测集</li>
+          </ul>
+          <a class="text-link" href="https://github.com/zhangzhe0707/ruopu/blob/master/LICENSE" target="_blank" rel="noopener">查看 Apache-2.0 全文 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </article>
+
+        <article class="license-card license-card--commercial">
+          <span class="badge">商业版 · 单独授权</span>
+          <h3>企业能力、LTS 与 SLA</h3>
+          <p>面向需要企业级扩展、长期支持与商业承诺的客户。商业版模块不包含在 Apache-2.0 授权范围内，以书面合同为准。</p>
+          <ul>
+            <li>商业版企业模块（独立目录、独立包或独立仓库交付）</li>
+            <li>长期支持版本（LTS）、安全补丁与升级保障</li>
+            <li>SLA、专属支持渠道与生产应急协助</li>
+            <li>合规评估、私有化交付、定制开发与培训</li>
+          </ul>
+          <a class="text-link" href="https://github.com/zhangzhe0707/ruopu/issues/new?template=commercial.yml" target="_blank" rel="noopener">发起商业咨询 <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"><path d="M5 12h14M13 6l6 6-6 6"/></svg></a>
+        </article>
+      </div>
+
+      <section style="margin-top:56px;">
+        <div class="section-head" style="margin-bottom:22px;">
+          <p class="kicker">Boundary</p>
+          <h2 style="font-size:clamp(1.5rem,2.4vw,2rem);">边界怎么划</h2>
+        </div>
+        <div class="lic-compare">
+          <table>
+            <thead>
+              <tr><th>事项</th><th>开源核心</th><th>商业版</th></tr>
+            </thead>
+            <tbody>
+              <tr><td>许可</td><td>Apache License 2.0</td><td>双方签署的商业许可协议</td></tr>
+              <tr><td>费用</td><td>免费</td><td>按合同</td></tr>
+              <tr><td>当前仓库代码</td><td>全部公开，含 FDE 与部署引擎</td><td>不包含在公开仓库；以独立模块或仓库交付</td></tr>
+              <tr><td>自托管 / 二次开发</td><td>允许</td><td>按合同范围</td></tr>
+              <tr><td>对外提供服务</td><td>允许（遵守 Apache-2.0 与第三方许可）</td><td>按合同范围</td></tr>
+              <tr><td>企业模块</td><td>不含</td><td>包含商业版企业模块</td></tr>
+              <tr><td>支持与 SLA</td><td>社区 issue，尽力而为</td><td>LTS、SLA、专属支持与应急协助</td></tr>
+              <tr><td>商标</td><td>不授予 Ruopu 名称与标识商标权</td><td>按合同约定</td></tr>
+              <tr><td>贡献</td><td colspan="2">外部贡献需同意 <a href="https://github.com/zhangzhe0707/ruopu/blob/master/CLA.md" target="_blank" rel="noopener">CLA.md</a>，以便按双轨许可分发</td></tr>
+            </tbody>
+          </table>
+        </div>
+      </section>
+
+      <section style="margin-top:56px;">
+        <div class="section-head" style="margin-bottom:22px;">
+          <p class="kicker">Commitment</p>
+          <h2 style="font-size:clamp(1.5rem,2.4vw,2rem);">不会撤回已开源的能力。</h2>
+          <p>已经以 Apache-2.0 发布的版本与功能继续保持 Apache-2.0。商业版只做增量扩展与企业服务，不通过回撤开源能力来制造付费点。</p>
+        </div>
+        <div class="notice-box">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" aria-hidden="true"><path d="M12 3 4 7v5c0 4.5 3.4 7.6 8 9 4.6-1.4 8-4.5 8-9V7l-8-4Z"/><path d="m9 12 2 2 4-4"/></svg>
+          <div><strong>为什么采用双许可：</strong>可自托管、可审计的核心代码保持开放，企业客户需要的长期支持、合规承诺与商业版扩展另行签约。贡献者通过 CLA 保留版权，同时授权维护者按开源与商业两条轨道分发。</div>
+        </div>
+      </section>
+
+      <section style="margin-top:56px;">
+        <div class="section-head" style="margin-bottom:22px;">
+          <p class="kicker">FAQ</p>
+          <h2 style="font-size:clamp(1.5rem,2.4vw,2rem);">常见问题</h2>
+        </div>
+        <div class="faq">
+          <details>
+            <summary>可以把开源核心部署到客户内网并收费吗？</summary>
+            <p>可以。Apache-2.0 允许商业使用与自托管。请保留 LICENSE、NOTICE 与第三方许可声明，不要将开源核心冒充为「官方商业版」或使用 Ruopu 商标作背书。</p>
+          </details>
+          <details>
+            <summary>商业版会拿走现有功能吗？</summary>
+            <p>不会。已发布到开源核心的功能保持 Apache-2.0。商业版面向增量企业能力、长期支持与服务。</p>
+          </details>
+          <details>
+            <summary>只想要商业支持，不购买新模块可以吗？</summary>
+            <p>可以。长期支持与 SLA 可单独签署，具体范围与维护者确认。</p>
+          </details>
+          <details>
+            <summary>为什么贡献需要签 CLA，而不是只用 DCO？</summary>
+            <p>DCO 只证明提交者有权按当前开源许可提交；双许可还要求维护者能够按商业许可分发同一份贡献，因此需要 CLA 中的再许可授权。贡献者保留版权，授权范围见 <a href="https://github.com/zhangzhe0707/ruopu/blob/master/CLA.md" target="_blank" rel="noopener">CLA.md</a>。</p>
+          </details>
+          <details>
+            <summary>商业授权去哪里联系？</summary>
+            <p>在 GitHub 主站发起标题以 <code>[商业授权]</code> 开头的 issue，或通过维护者 GitHub 主页资料联系。请勿在公开 issue 中发送密钥、客户数据、报价底价或合同细节。</p>
+          </details>
+          <details>
+            <summary>Gitee 镜像可以提 Issue / PR 吗？</summary>
+            <p>不能。GitHub 是主站，Issue、Pull Request 与安全报告统一走 GitHub；Gitee 仅同步代码。</p>
+          </details>
+        </div>
+      </section>
+    </div>
+  </main>
+
+  <footer class="site-footer">
+    <div class="container">
+      <div class="footer-grid">
+        <div class="footer-brand">
+          <a class="brand" href="./" aria-label="Ruopu 首页">
+            <span class="brand-mark" aria-hidden="true">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><path d="M8 4v16M12 4v16M16 4v16M4 8h16M4 12h16M4 16h16"/></svg>
+            </span>
+            <span class="brand-text"><strong>Ruopu</strong><small>Enterprise Agent Platform</small></span>
+          </a>
+          <p>可私有化的多租户企业 Agent 平台。开源核心 Apache-2.0，FDE 实施与部署引擎随 v0.2.0 一起发布。</p>
+        </div>
+        <div class="footer-col">
+          <h4>项目</h4>
+          <a href="https://github.com/zhangzhe0707/ruopu" target="_blank" rel="noopener">GitHub 主站</a>
+          <a href="https://gitee.com/zhagnzhe0707/ruopu" target="_blank" rel="noopener">Gitee 镜像</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/releases" target="_blank" rel="noopener">版本发布</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/CHANGELOG.md" target="_blank" rel="noopener">更新记录</a>
+        </div>
+        <div class="footer-col">
+          <h4>文档</h4>
+          <a href="docs.html">文档门户</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/architecture.md" target="_blank" rel="noopener">架构</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/deployment.md" target="_blank" rel="noopener">部署与离线安装</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/blob/master/docs/user-guide/README.md" target="_blank" rel="noopener">用户手册</a>
+        </div>
+        <div class="footer-col">
+          <h4>参与</h4>
+          <a href="https://github.com/zhangzhe0707/ruopu/issues" target="_blank" rel="noopener">Issue</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/pulls" target="_blank" rel="noopener">Pull Request</a>
+          <a href="https://github.com/zhangzhe0707/ruopu/security/advisories/new" target="_blank" rel="noopener">安全报告</a>
+          <a href="license.html">许可与 CLA</a>
+        </div>
+      </div>
+      <div class="footer-bottom">
+        <span>© 2026 The Ruopu Authors</span>
+        <span>Apache-2.0 core · Commercial license available</span>
+      </div>
+    </div>
+  </footer>
+
+  <script src="assets/site.js"></script>
+</body>
+</html>

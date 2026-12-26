@@ -1,0 +1,41 @@
+Ruopu — 多租户企业 Agent 平台
+Copyright 2026 The Ruopu Authors
+
+本项目的开源核心以 Apache License 2.0 授权，全文见仓库根目录 LICENSE。
+商业版模块与企业服务按 COMMERCIAL.md 单独授权；商业许可不改变开源核心的
+Apache-2.0 权利，也不改变本 NOTICE 所列第三方组件的许可。
+
+本产品包含第三方软件与资源。以下按引入方式分组列出，各自的许可证以对应
+上游发布物为准；分发本产品时请同时保留各上游的许可证与版权声明。
+
+一、运行时内核
+  @deepseek-ai/dsh（含 cordis 系列包）    MIT
+      Copyright (c) 2026 DeepSeek
+      以独立进程嵌入 agent-runtime/，通过 LlmAdapter 边界接入平台模型网关。
+
+二、前端与运行时依赖（npm）
+  Vue 3、vue-router、pinia、reka-ui、marked、axios、vite    MIT
+  IBM Plex Sans / IBM Plex Mono / Archivo（@fontsource）    SIL OFL 1.1
+  Noto Sans SC（Noto 字体）                                 SIL OFL 1.1
+      字体均为自托管静态资源，可随产品分发；修改字体文件须沿用 OFL 条款。
+
+三、后端依赖（Python）
+  FastAPI、SQLAlchemy、Pydantic、PyJWT                       MIT
+  Uvicorn、HTTPX                                             BSD-3-Clause
+  cryptography                                               Apache-2.0 或 BSD-3-Clause
+  psycopg（PostgreSQL 驱动）                                 LGPL-3.0-only
+      以动态链接方式使用，未修改其源码。按 LGPL-3.0 第 4、6 条，接收方有权
+      以替换该库的方式重新链接本产品；如需该库源码，可从上游发布物获取。
+
+四、容器基础镜像（仅在容器部署形态下随镜像分发）
+  postgres + pgvector        PostgreSQL License
+  nginx                      BSD-2-Clause
+  python:3.12-slim           PSF License
+  node:24（运行时镜像）       MIT 及若干随附许可证
+
+五、说明
+  1. 开源核心未使用要求「衍生作品整体开源」的许可证（如 GPL/AGPL）作为
+     自身授权；按 Apache-2.0 使用开源核心（包括自托管或对外提供服务）时，
+     只需遵守 Apache-2.0 与上述第三方条款。商业版模块与服务另行授权。
+  2. 本 NOTICE 不改变 LICENSE 中授予的权利，也不额外施加限制；商业版
+     的授权范围以另行签署的书面协议为准。
