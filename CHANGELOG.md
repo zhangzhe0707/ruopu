@@ -53,6 +53,30 @@
 - `scripts/e2e_extended.py` 33/33；OIDC 真实 Dex（含密钥轮换）16/16；
 - 租户过滤静态扫描：40 个基线内、新增 0。
 
+### 2026-12-28 复测报告收口
+
+- 任务级费用：`usage_records` 新增 `chat_session_id`，平台任务号从对话经 DSH 运行时、
+  模型网关一直传到计量流水；会话列表、详情与回合响应都返回 `usage`
+  （tokens、请求数、折算费用、是否已定价）。聊天页头部、本次任务详情栏与任务列表
+  都展示真实费用，未定价模型显示「未定价」，不再用 0 元或「—」冒充。
+- 移动端表格：`LTable` 在 ≤760px 自动把每行折叠成「列名 + 值」卡片，操作按钮不再被
+  横向裁掉；知识库文档名、任务副标题、团队设置操作在 390px 下可完整阅读。
+- 移动端顶栏：租户端「等你确认」在窄屏收成「确认 + 计数」，不再折行；运营台隐藏
+  副标题与账号，只保留页面名、主题与退出。
+- 开发环境字体：`web` / `ops-web` 的 Vite `server.fs.allow` 放开仓库根，
+  共享 `design/fonts` 经 `/@fs/` 访问不再 403；生产构建不变。
+- 新增迁移 `backend/migrations/sqlite/008_usage_chat_session.sql`、
+  `backend/migrations/postgresql/012_usage_chat_session.sql`（任务号索引）。
+
+### 验证（2026-12-28）
+
+- SQLite：404 passed / 10 skipped；PostgreSQL 16 + pgvector + RLS：414 passed / 0 failed；
+- 前端：59 个测试文件 / 194 项用例；`vue-tsc`、`vite build`、运营台类型检查与构建通过；
+- Agent Runtime：22/22；Playwright 交互 4/4；
+- 390px 实拍：知识库、任务、聊天、团队设置、运营台租户页均无页面级横向溢出、
+  无按钮越界、无 4xx 请求；聊天页显示真实费用（如 `¥0.0008`）；
+- 开发环境 `web` / `ops-web` 的共享字体请求均返回 200。
+
 ## [0.2.0] - 2026-12-26
 
 首个公开版本。合并了产品主线与 FDE 实施部署平台分支。

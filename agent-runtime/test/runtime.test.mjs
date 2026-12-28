@@ -27,6 +27,7 @@ const { GatewayLlmAdapter } = await import('../src/dsh/gateway-adapter.mjs')
 
 /** 上游 NDJSON 替身：按固定脚本逐条写出事件。 */
 function startNdjsonGateway({ delayMs = 0 } = {}) {
+  const payloads = []
   const server = createServer(async (req, res) => {
     if (req.method !== 'POST' || !req.url.startsWith('/api/internal/model/stream')) {
       res.writeHead(404).end()
@@ -35,6 +36,7 @@ function startNdjsonGateway({ delayMs = 0 } = {}) {
     let raw = ''
     for await (const chunk of req) raw += chunk
     const payload = raw ? JSON.parse(raw) : {}
+    payloads.push(payload)
     const last = (payload.messages || []).at(-1)?.content || ''
     if (delayMs > 0) await new Promise((resolve) => setTimeout(resolve, delayMs))
     res.writeHead(200, { 'content-type': 'application/x-ndjson' })
@@ -50,7 +52,7 @@ function startNdjsonGateway({ delayMs = 0 } = {}) {
   })
   return new Promise((resolve) => {
     server.listen(0, '127.0.0.1', () => {
-      resolve({ server, url: `http://127.0.0.1:${server.address().port}` })
+      resolve({ server, payloads, url: `http://127.0.0.1:${server.address().port}` })
     })
   })
 }
@@ -118,6 +120,7 @@ test('NDJSON 事件被转换为 DSH 原生 chunk 序列', async () => {
       messages: [{ role: 'user', content: '你好' }],
       tenantId: 'ten_a',
       userId: 'usr_1',
+      chatSessionId: 'chs_task_1',
     })) {
       chunks.push(chunk)
     }
@@ -134,6 +137,7 @@ test('NDJSON 事件被转换为 DSH 原生 chunk 序列', async () => {
       .map((chunk) => chunk.text)
       .join('')
     assert.match(text, /\[ndjson\] 收到 1 条/)
+    assert.equal(gateway.payloads.at(-1).chat_session_id, 'chs_task_1')
   } finally {
     gateway.server.close()
   }
@@ -192,13 +196,20 @@ test('多轮对话保留历史并累计 messages', async () => {
       await fetch(`${runtimeBase}/sessions/${created.id}/turns`, {
         method: 'POST',
         headers: auth,
-        body: JSON.stringify({ tenant_id: 'ten_multi', user_id: 'usr_multi', content, stream: false }),
+        body: JSON.stringify({
+          tenant_id: 'ten_multi',
+          user_id: 'usr_multi',
+          content,
+          stream: false,
+          chat_session_id: 'chs_multi_task',
+        }),
       })
     ).json()
 
   const first = await turn('第一轮')
   assert.match(first.reply, /\[ndjson\]/)
   assert.equal(first.session.message_count, 2)
+  assert.equal(gateway.payloads.at(-1).chat_session_id, 'chs_multi_task')
 
   const second = await turn('第二轮')
   assert.equal(second.session.turns, 2)

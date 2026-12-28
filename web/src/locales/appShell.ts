@@ -9,6 +9,7 @@ export default {
   'shell.nav.workflow': '工作流',
   'shell.nav.more': '更多',
   'shell.nav.approvals': '等你确认',
+  'shell.confirmShort': '确认',
   'shell.palette.placeholder': '输入命令、任务或文档…',
   'shell.palette.empty': '没有匹配的条目',
   'shell.palette.hint': '↑↓ 选择 · ↵ 执行 · ESC 关闭',

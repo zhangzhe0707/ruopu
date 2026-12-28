@@ -10,5 +10,5 @@
 | 业务路由 | 26 | `web/src/router/index.ts` 的 `name:` |
 | 共享构件 | 40 | `design/ui/*.vue` |
 | 前端测试文件 | 59 | `web/src/**/*.spec.ts` |
-| 前端用例 | 192 | 上述文件里的 `it()` / `test()` |
+| 前端用例 | 194 | 上述文件里的 `it()` / `test()` |
 | 运营台页面 | 7 | `ops-web/src/**/*.vue` |

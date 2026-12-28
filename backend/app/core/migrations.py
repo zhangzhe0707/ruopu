@@ -70,6 +70,8 @@ ADDITIVE_COLUMNS: tuple[tuple[str, str, str], ...] = (
     ("sync_jobs", "idem_key", "VARCHAR(120) NOT NULL DEFAULT ''"),
     ("sync_jobs", "content_sha256", "VARCHAR(64) NOT NULL DEFAULT ''"),
     ("sync_jobs", "document_id", "VARCHAR(64) NOT NULL DEFAULT ''"),
+    # 任务级费用（2026-12-27）：用量流水原先只有运行时会话号，无法归集到平台任务
+    ("usage_records", "chat_session_id", "VARCHAR(64)"),
 )
 
 

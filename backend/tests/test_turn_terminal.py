@@ -49,10 +49,13 @@ def test_successful_turn_lands_completed_and_carries_turn_id(client, monkeypatch
     chat_id = _chat(client, headers)
     seen: dict[str, str | None] = {}
 
-    def fake_run_turn(session, prompt, *, agent_key="default", title="任务执行", turn_id=None):
+    def fake_run_turn(
+        session, prompt, *, agent_key="default", title="任务执行", turn_id=None, chat_session_id=None
+    ):
         from app.services.agent_client import TurnResult
 
         seen["turn_id"] = turn_id
+        seen["chat_session_id"] = chat_session_id
         return TurnResult(reply="这是回答", executor="runtime", session_id="ses_fake")
 
     monkeypatch.setattr("app.services.agent_client.run_turn", fake_run_turn)
@@ -64,6 +67,7 @@ def test_successful_turn_lands_completed_and_carries_turn_id(client, monkeypatch
     assert body["turn_status"] == "completed"
     assert body["turn_id"]
     assert seen["turn_id"] == body["turn_id"], "turn_id 必须原样传给运行时"
+    assert seen["chat_session_id"] == chat_id, "平台任务号必须随回合传给模型计量链路"
     assert body["status"] == "complete"
 
     rows = _turns(owner["tenant"]["id"])
@@ -113,7 +117,9 @@ def test_turn_cancelled_lands_cancelled(client, monkeypatch):
     headers = auth_headers(owner)
     chat_id = _chat(client, headers)
 
-    def cancel_then_return(session, prompt, *, agent_key="default", title="任务执行", turn_id=None):
+    def cancel_then_return(
+        session, prompt, *, agent_key="default", title="任务执行", turn_id=None, chat_session_id=None
+    ):
         from app.services import chat as chat_service
         from app.services.agent_client import TurnResult
 
@@ -138,7 +144,9 @@ def test_fallback_success_is_marked_degraded(client, monkeypatch):
     headers = auth_headers(owner)
     chat_id = _chat(client, headers)
 
-    def fallback_run(session, prompt, *, agent_key="default", title="任务执行", turn_id=None):
+    def fallback_run(
+        session, prompt, *, agent_key="default", title="任务执行", turn_id=None, chat_session_id=None
+    ):
         from app.services.agent_client import TurnResult
 
         return TurnResult(reply="兜底回答", executor="gateway-fallback", note="运行时不可用（ConnectError）")

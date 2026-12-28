@@ -20,6 +20,8 @@ withDefaults(
     sessionCode?: string
     channel?: string
     duration?: string
+    cost?: string
+    tokens?: string
     phaseLabel?: string
     citations?: DetailCitation[]
     toolCount?: number
@@ -32,6 +34,8 @@ withDefaults(
     sessionCode: '—',
     channel: '',
     duration: '',
+    cost: '',
+    tokens: '',
     phaseLabel: '',
     citations: () => [],
     toolCount: 0,
@@ -76,6 +80,14 @@ function cleanRef(title: string, ref: string): string {
         <div>
           <dt>耗时</dt>
           <dd>{{ duration || '—' }}</dd>
+        </div>
+        <div>
+          <dt>费用</dt>
+          <dd>{{ cost || '—' }}</dd>
+        </div>
+        <div>
+          <dt>tokens</dt>
+          <dd>{{ tokens || '—' }}</dd>
         </div>
         <div>
           <dt>模型来源</dt>

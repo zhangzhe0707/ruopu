@@ -29,4 +29,13 @@ describe('LTable', () => {
     })
     expect(wrapper.find('.custom').exists()).toBe(true)
   })
+
+  it('每个单元格带列名与统一包裹层，窄屏可折叠成卡片', () => {
+    const wrapper = mount(LTable, {
+      props: { columns, rows: [{ id: 'a', name: '丙', count: 2 }] },
+    })
+    const cells = wrapper.findAll('tbody td')
+    expect(cells.map((cell) => cell.attributes('data-label'))).toEqual(['名称', '数量'])
+    expect(wrapper.findAll('.ltable__cell')).toHaveLength(2)
+  })
 })

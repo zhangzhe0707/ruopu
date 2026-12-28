@@ -20,6 +20,16 @@ export function bytes(value: number | null | undefined): string {
   return `${size.toFixed(index === 0 ? 0 : 1)} ${units[index]}`
 }
 
+/** 金额展示：平台费用是估算值，默认保留到 0.0001 并去掉无意义的尾零。 */
+export function money(value: number | null | undefined, currency = 'CNY', digits = 4): string {
+  const amount = Number(value ?? 0)
+  if (Number.isNaN(amount)) return '—'
+  const symbols: Record<string, string> = { CNY: '¥', USD: '$', EUR: '€', JPY: '¥' }
+  const prefix = symbols[currency] ?? `${currency} `
+  const fixed = amount.toFixed(Math.max(0, Math.min(6, digits))).replace(/\.?0+$/, '')
+  return `${prefix}${fixed || '0'}`
+}
+
 export function when(value: string | null | undefined): string {
   if (!value) return '—'
   const normalized = value.endsWith('Z') || /[+-]\d{2}:\d{2}$/.test(value) ? value : `${value}Z`

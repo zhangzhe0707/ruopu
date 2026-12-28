@@ -18,6 +18,8 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.OPS_PORT || 5174),
     strictPort: true,
+    // 与租户端一致：共享 design/fonts 位于应用根之外
+    fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] },
     proxy: {
       '/api': { target: backendTarget, changeOrigin: true },
     },

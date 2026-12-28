@@ -196,6 +196,7 @@ onMounted(async () => {
   font-size: var(--fs-sm);
   font-weight: 600;
   color: var(--c-text);
+  white-space: nowrap;
 }
 
 .top__spacer {
@@ -205,6 +206,7 @@ onMounted(async () => {
 .chip {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: var(--sp-2);
   height: var(--h-ctl);
   padding: 0 var(--sp-3);
@@ -213,6 +215,7 @@ onMounted(async () => {
   background: var(--c-surface-2);
   color: var(--c-text-dim);
   font-size: var(--fs-meta);
+  white-space: nowrap;
 }
 
 .chip:hover {
@@ -252,6 +255,18 @@ onMounted(async () => {
   }
   .nav__item {
     justify-content: center;
+  }
+}
+
+@media (max-width: 700px) {
+  .top {
+    gap: var(--sp-2);
+    padding: 0 var(--sp-4);
+  }
+
+  .top__kicker,
+  .who {
+    display: none;
   }
 }
 </style>

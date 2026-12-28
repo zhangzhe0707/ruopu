@@ -72,11 +72,14 @@ function columnAlign(column: LColumn, index = 0): 'left' | 'right' | 'center' {
           <td
             v-for="(column, index) in columns"
             :key="column.key"
+            :data-label="column.title"
             :class="[`is-${columnAlign(column, index)}`, { 'is-mono': column.mono }]"
           >
-            <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]">
-              {{ row[column.key] ?? '—' }}
-            </slot>
+            <div class="ltable__cell">
+              <slot :name="`cell-${column.key}`" :row="row" :value="row[column.key]">
+                {{ row[column.key] ?? '—' }}
+              </slot>
+            </div>
           </td>
         </tr>
       </tbody>
@@ -179,5 +182,112 @@ tbody tr:last-child td {
 .is-mono {
   font-family: var(--f-mono);
   font-variant-numeric: tabular-nums;
+}
+
+.ltable__cell {
+  min-width: 0;
+}
+
+/*
+ * 窄屏把表格行折叠成卡片：每格一行「列名 + 值」。
+ * 继续用原生 table/tr/td，只改展示方式；thead 隐藏，读屏仍能拿到
+ * 表头与单元格的语义。操作按钮随卡片展开，不再被横向滚动裁掉。
+ */
+@media (max-width: 760px) {
+  .ltable {
+    overflow: visible;
+    border: 0;
+    border-radius: 0;
+    background: transparent;
+  }
+
+  .ltable table,
+  .ltable tbody,
+  .ltable tr,
+  .ltable td {
+    display: block;
+    width: 100%;
+  }
+
+  .ltable thead {
+    display: none;
+  }
+
+  .ltable tbody tr.ltable__row {
+    margin-bottom: var(--sp-3);
+    padding: var(--sp-3) var(--sp-4);
+    border: 1px solid var(--c-line);
+    border-radius: var(--r-2);
+    background: var(--c-surface);
+  }
+
+  .ltable tbody tr.ltable__row:last-child {
+    margin-bottom: 0;
+  }
+
+  .ltable tbody tr.ltable__row td {
+    display: grid;
+    grid-template-columns: 88px minmax(0, 1fr);
+    align-items: start;
+    gap: var(--sp-3);
+    height: auto;
+    min-height: 30px;
+    padding: 6px 0;
+    border-bottom: 1px solid var(--c-line);
+    text-align: left;
+    white-space: normal;
+    overflow-wrap: anywhere;
+  }
+
+  .ltable tbody tr.ltable__row td::before {
+    content: attr(data-label);
+    color: var(--c-text-mute);
+    font-family: var(--f-body);
+    font-size: var(--fs-meta);
+    font-weight: 400;
+    line-height: 1.5;
+  }
+
+  .ltable tbody tr.ltable__row td[data-label=""] {
+    grid-template-columns: minmax(0, 1fr);
+  }
+
+  .ltable tbody tr.ltable__row td[data-label=""]::before {
+    content: none;
+  }
+
+  .ltable tbody tr.ltable__row td:last-child {
+    border-bottom: 0;
+    padding-bottom: 0;
+  }
+
+  .ltable tbody tr.ltable__row.is-current {
+    border-color: var(--c-accent-border);
+    background: var(--c-accent-wash);
+  }
+
+  .ltable tbody tr.ltable__row.is-current td {
+    background: transparent;
+  }
+
+  .ltable tbody tr.ltable__row.is-current td:first-child::before {
+    position: static;
+    width: auto;
+    content: attr(data-label);
+    background: transparent;
+  }
+
+  .ltable tbody tr:not(.ltable__row) td {
+    display: block;
+    padding: var(--sp-4) 0;
+    border: 1px solid var(--c-line);
+    border-radius: var(--r-2);
+    background: var(--c-surface);
+    text-align: center;
+  }
+
+  .ltable tbody tr:not(.ltable__row) td::before {
+    content: none;
+  }
 }
 </style>

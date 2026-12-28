@@ -130,3 +130,36 @@ def test_channel_labels_present_for_every_reply(client):
     assert payload["transport"] in {"runtime", "gateway-fallback"}
     assert payload["messages"][-1]["channel"] == payload["channel"]
 
+
+def test_task_usage_and_cost_are_aggregated_per_chat_session(client):
+    """聊天页与任务页的费用来自同一份任务级用量，不再显示固定占位符。"""
+
+    owner = register_tenant(client, email="chat-cost@acme.test", tenant_name="CHATCOST")
+    headers = auth_headers(owner)
+    price = client.post(
+        "/api/billing/prices",
+        headers=headers,
+        json={"model": "ruopu-stub", "input_price_per_1k": 1.0, "output_price_per_1k": 2.0},
+    )
+    assert price.status_code == 200, price.text
+    chat_id = _chat(client, headers, "费用归集")
+    other_id = _chat(client, headers, "无用量任务")
+
+    sent = client.post(
+        f"/api/chat/sessions/{chat_id}/messages",
+        headers=headers,
+        json={"content": "说明一下报销期限", "use_knowledge": False},
+    )
+    assert sent.status_code == 200, sent.text
+    usage = sent.json()["usage"]
+    assert usage["requests"] == 1
+    assert usage["total_tokens"] > 0
+    assert usage["priced"] is True
+    assert usage["cost"] > 0
+
+    detail = client.get(f"/api/chat/sessions/{chat_id}", headers=headers).json()
+    assert detail["usage"] == usage
+    listing = client.get("/api/chat/sessions", headers=headers).json()
+    rows = {item["id"]: item for item in listing}
+    assert rows[chat_id]["usage"] == usage
+    assert rows[other_id]["usage"]["total_tokens"] == 0

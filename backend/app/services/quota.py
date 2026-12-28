@@ -164,6 +164,76 @@ def effective_price_map(session: Session, tenant_id: str) -> dict[str, object]:
     return prices
 
 
+def empty_session_usage() -> dict:
+    return {
+        "prompt_tokens": 0,
+        "completion_tokens": 0,
+        "total_tokens": 0,
+        "requests": 0,
+        "cost": 0.0,
+        "currency": "CNY",
+        "priced": True,
+        "unpriced_models": [],
+    }
+
+
+def session_usage_map(session: Session, session_ids: list[str]) -> dict[str, dict]:
+    """按平台任务号归集 token 与折算费用。
+
+    用量流水里的 ``session_id`` 是 DSH 运行时自己的会话号；平台任务号记在
+    ``chat_session_id``。两者不能混用，否则任务页与聊天页永远归集不到费用。
+    价格口径与 /billing/summary 完全一致：租户单价优先，平台参考价兜底，
+    未定价不猜价格，只把模型名列出来。
+    """
+
+    require_role(session, "member")
+    context = require(session)
+    ids = sorted({str(item) for item in session_ids if item})
+    result: dict[str, dict] = {sid: empty_session_usage() for sid in ids}
+    if not ids:
+        return result
+
+    prices = effective_price_map(session, context.tenant_id)
+    rows = session.execute(
+        select(
+            UsageRecord.chat_session_id,
+            UsageRecord.provider_model,
+            func.sum(UsageRecord.prompt_tokens),
+            func.sum(UsageRecord.completion_tokens),
+            func.sum(UsageRecord.total_tokens),
+            func.count(),
+        )
+        .where(
+            UsageRecord.tenant_id == context.tenant_id,
+            UsageRecord.chat_session_id.in_(ids),
+        )
+        .group_by(UsageRecord.chat_session_id, UsageRecord.provider_model)
+    ).all()
+    for sid, model, prompt, completion, total, calls in rows:
+        entry = result.setdefault(str(sid), empty_session_usage())
+        prompt_n = int(prompt or 0)
+        completion_n = int(completion or 0)
+        total_n = int(total or 0)
+        entry["prompt_tokens"] += prompt_n
+        entry["completion_tokens"] += completion_n
+        entry["total_tokens"] += total_n
+        entry["requests"] += int(calls or 0)
+        price = prices.get(model or "")
+        if price is not None:
+            entry["cost"] += (prompt_n / 1000) * price.input_price_per_1k + (
+                completion_n / 1000
+            ) * price.output_price_per_1k
+            entry["currency"] = price.currency
+        elif total_n > 0:
+            name = model or "(unknown)"
+            if name not in entry["unpriced_models"]:
+                entry["unpriced_models"].append(name)
+    for entry in result.values():
+        entry["cost"] = round(float(entry["cost"]), 4)
+        entry["priced"] = not entry["unpriced_models"]
+    return result
+
+
 def cost_summary(session: Session) -> dict:
     """按模型汇总 token 与折算成本；没有登记单价的模型成本记 0 并标注。"""
 

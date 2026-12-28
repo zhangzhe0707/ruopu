@@ -9,7 +9,7 @@ import LAsyncState from '@design/ui/LAsyncState.vue'
 import LTable from '@design/ui/LTable.vue'
 import { client } from '@/api/client'
 import { flagsFrom } from '@/lib/asyncState'
-import { num, when } from '@/lib/format'
+import { money, num, when } from '@/lib/format'
 import { statusLabel as sharedStatusLabel } from '@/lib/labels'
 import { toast } from '@design'
 
@@ -23,6 +23,12 @@ interface TaskRow {
   message_count: number
   created_at: string
   updated_at: string
+  usage?: {
+    total_tokens: number
+    cost: number
+    currency: string
+    priced: boolean
+  }
 }
 
 interface TaskDetail {
@@ -152,6 +158,14 @@ function spanText(task: TaskRow): string {
   const hours = Math.round(minutes / 60)
   if (hours < 24) return `${hours} 小时`
   return `${Math.round(hours / 24)} 天`
+}
+
+/** 费用与聊天页同一口径：未产生用量显示占位符，未定价模型不伪装成 0 元。 */
+function costText(task: TaskRow): string {
+  const usage = task.usage
+  if (!usage || !usage.total_tokens) return '—'
+  if (!usage.priced) return '未定价'
+  return money(usage.cost, usage.currency)
 }
 
 async function load() {
@@ -325,8 +339,8 @@ onMounted(load)
           <template #cell-source="{ row }">
             <span class="task__source">{{ sourceLabel((row as unknown as TaskRow).channel) }}</span>
           </template>
-          <template #cell-cost>
-            <span class="is-mono" title="按任务归集费用暂未开放">—</span>
+          <template #cell-cost="{ row }">
+            <span class="is-mono" :title="costText(row as unknown as TaskRow)">{{ costText(row as unknown as TaskRow) }}</span>
           </template>
           <template #cell-more="{ row }">
             <span class="task__more" @click.stop>
@@ -340,7 +354,7 @@ onMounted(load)
         </LTable>
 
         <p class="footnote">
-          「等你确认」按任务最近消息状态核对（本次检查最近 {{ Math.min(SCAN_LIMIT, counts.all) }} 个任务）；费用按任务归集暂未开放，该列以「—」表示。
+          「等你确认」按任务最近消息状态核对（本次检查最近 {{ Math.min(SCAN_LIMIT, counts.all) }} 个任务）；费用按任务用量与单价折算，未定价模型显示「未定价」。
         </p>
         </template>
       </LAsyncState>

@@ -20,6 +20,7 @@ from app.services import (
     extensions,
     knowledge,
     observability,
+    quota,
     rag as rag_service,
     runtime_turns as turn_service,
 )
@@ -51,7 +52,11 @@ def create_session(session: Session, *, title: str = "新对话", agent_key: str
 
 
 def session_row(
-    row: ChatSession, *, message_count: int = 0, last_reply_status: str = ""
+    row: ChatSession,
+    *,
+    message_count: int = 0,
+    last_reply_status: str = "",
+    usage: dict | None = None,
 ) -> dict:
     return {
         "id": row.id,
@@ -63,6 +68,7 @@ def session_row(
         # 会话 status 只表示「没被取消」，创建后一直是 active。
         # 任务真实进度看最后一轮：没有这个字段，前端只能把每个任务都显示成「进行中」。
         "last_reply_status": last_reply_status,
+        "usage": usage or quota.empty_session_usage(),
         "created_at": row.created_at.isoformat(),
         "updated_at": row.updated_at.isoformat(),
     }
@@ -86,6 +92,7 @@ def list_sessions(session: Session) -> list[dict]:
         ).all()
     )
     ids = [row.id for row in rows]
+    usage_map = quota.session_usage_map(session, ids)
     last_reply: dict[str, tuple[int, str]] = {}
     if ids:
         # 一次查出所有会话的最后一条消息，避免前端为每个任务再请求一次详情。
@@ -101,6 +108,7 @@ def list_sessions(session: Session) -> list[dict]:
             row,
             message_count=int(counts.get(row.id, 0)),
             last_reply_status=last_reply.get(row.id, (0, ""))[1],
+            usage=usage_map.get(row.id),
         )
         for row in rows
     ]
@@ -143,7 +151,11 @@ def session_detail(session: Session, chat_id: str) -> dict:
             select(ChatMessage).where(ChatMessage.session_id == row.id).order_by(ChatMessage.seq)
         )
     )
-    return {**session_row(row, message_count=len(messages)), "messages": [_message_row(m) for m in messages]}
+    usage = quota.session_usage_map(session, [row.id]).get(row.id)
+    return {
+        **session_row(row, message_count=len(messages), usage=usage),
+        "messages": [_message_row(m) for m in messages],
+    }
 
 
 def events_after(session: Session, chat_id: str, after_seq: int = 0) -> list[dict]:
@@ -268,6 +280,7 @@ def send_message(
                     agent_key=chat.agent_key,
                     title=chat.title,
                     turn_id=turn_row.turn_id,
+                    chat_session_id=chat.id,
                 )
                 transport = turn.executor
                 reply = turn.reply
@@ -444,6 +457,7 @@ def send_message(
             except Exception:  # noqa: BLE001
                 pass
             session.commit()
+            usage = quota.session_usage_map(session, [chat.id]).get(chat.id)
             return {
                 "session_id": chat.id,
                 "turn_id": turn_row.turn_id,
@@ -453,6 +467,7 @@ def send_message(
                 "transport": transport,
                 "status": status,
                 "citations": citations,
+                "usage": usage,
                 "messages": [_message_row(user_message), _message_row(assistant)],
             }
         except AppError:

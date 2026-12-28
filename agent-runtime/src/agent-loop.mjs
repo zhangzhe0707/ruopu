@@ -33,7 +33,7 @@ export function buildMessages(session, input) {
   ]
 }
 
-export async function runTurn({ llm, session, input, tools = [], signal, onDelta }) {
+export async function runTurn({ llm, session, input, tools = [], signal, onDelta, chatSessionId = '' }) {
   const messages = buildMessages(session, input)
   const startedAt = Date.now()
   let reply = ''
@@ -50,6 +50,8 @@ export async function runTurn({ llm, session, input, tools = [], signal, onDelta
     userId: session.user_id,
     agentKey: session.agent_key,
     sessionId: session.id,
+    // 平台任务号：模型网关据此把用量归集到任务，不混用运行时自己的会话号
+    chatSessionId,
   })
 
   for await (const chunk of stream) {

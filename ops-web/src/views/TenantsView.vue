@@ -359,4 +359,24 @@ onMounted(load)
     grid-template-columns: 1fr;
   }
 }
+
+@media (max-width: 760px) {
+  .head__actions {
+    width: 100%;
+  }
+
+  .head__search {
+    flex: 1 1 auto;
+    width: auto;
+    min-width: 0;
+  }
+
+  /* 表格已折叠成卡片，外层不再套第二层卡片边框 */
+  .table {
+    padding: 0;
+    border: 0;
+    background: transparent;
+    box-shadow: none;
+  }
+}
 </style>

@@ -16,7 +16,7 @@ import LSwitch from '@design/ui/LSwitch.vue'
 import LTag from '@design/ui/LTag.vue'
 import LTextarea from '@design/ui/LTextarea.vue'
 import { apiError, client, isUnknownOutcome } from '@/api/client'
-import { clock, when } from '@/lib/format'
+import { clock, money, num, when } from '@/lib/format'
 import { renderMarkdown } from '@/lib/markdown'
 import { notify } from '@design/lib/toast'
 import { rememberRecent } from '@/commands/registry'
@@ -58,6 +58,18 @@ interface SessionRow {
   channel: string
   message_count: number
   updated_at: string
+  usage?: SessionUsage
+}
+
+interface SessionUsage {
+  prompt_tokens: number
+  completion_tokens: number
+  total_tokens: number
+  requests: number
+  cost: number
+  currency: string
+  priced: boolean
+  unpriced_models: string[]
 }
 
 interface SessionDetail extends SessionRow {
@@ -70,6 +82,7 @@ interface TurnResponse {
   turn_status?: string
   channel?: string
   status: string
+  usage?: SessionUsage
   messages: Message[]
   runtime_endpoint?: { source?: string; note?: string }
 }
@@ -115,6 +128,7 @@ const pendingApproval = ref<{ approvalId: string; skillKey: string } | null>(nul
 const pendingRetry = ref<{ content: string } | null>(null)
 const stashed = ref('')
 const liveMessage = ref('')
+const sessionUsage = ref<SessionUsage | null>(null)
 
 const phase = ref<Phase>('idle')
 const turnId = ref('')
@@ -147,6 +161,20 @@ const runCode = computed(() => {
 
 /** 本次任务的 turn_id 只在提交成功后才有；刷新后只知道任务编号，不能把任务号冒充执行编号。 */
 const runLabel = computed(() => '任务编号')
+
+/** 任务费用：没有用量显示占位符；模型未定价如实说明，不把 0 当成免费。 */
+const costLabel = computed(() => {
+  const usage = sessionUsage.value
+  if (!usage || !usage.total_tokens) return '—'
+  if (!usage.priced) return '未定价'
+  return money(usage.cost, usage.currency)
+})
+
+const tokensLabel = computed(() => {
+  const usage = sessionUsage.value
+  if (!usage || !usage.total_tokens) return ''
+  return `${num(usage.total_tokens)} tokens`
+})
 
 const durationLabel = computed(() => {
   const seconds = elapsed.value
@@ -447,6 +475,10 @@ async function loadSessions() {
   try {
     const { data } = await client.get<SessionRow[]>('/chat/sessions')
     sessions.value = data
+    if (activeId.value) {
+      const current = data.find((item) => item.id === activeId.value)
+      if (current?.usage) sessionUsage.value = current.usage
+    }
   } catch (err) {
     errorText.value = apiError(err, '任务列表加载失败')
   } finally {
@@ -461,6 +493,7 @@ async function loadSession(sessionId: string) {
     activeId.value = data.id
     activeTitle.value = data.title
     activeStatus.value = data.status
+    sessionUsage.value = data.usage ?? null
     messages.value = [...data.messages].sort((a, b) => a.seq - b.seq)
     rememberRecent('session', data.id, data.title)
     restoreDraft(data.id)
@@ -559,6 +592,7 @@ function startNew() {
   activeId.value = ''
   activeTitle.value = '新对话'
   activeStatus.value = 'active'
+  sessionUsage.value = null
   errorText.value = ''
   noticeText.value = ''
   pendingRetry.value = null
@@ -622,6 +656,7 @@ async function send() {
       { timeout: SEND_TIMEOUT },
     )
     if (data.turn_id) turnId.value = data.turn_id
+    if (data.usage) sessionUsage.value = data.usage
     mergeMessages(data.messages ?? [])
     endpointNote.value = data.runtime_endpoint?.note ?? ''
     await loadSessions()
@@ -850,7 +885,7 @@ onBeforeUnmount(() => {
           <LEtchLabel text="任务 · task" tone="signal" />
           <h1 class="chat-head__title">{{ activeTitle }}</h1>
           <p class="meta">
-            任务编号 #{{ runCode || '—' }} · {{ phaseLabel }} · 用时 {{ durationLabel || '—' }} · 费用 —
+            任务编号 #{{ runCode || '—' }} · {{ phaseLabel }} · 用时 {{ durationLabel || '—' }} · 费用 {{ costLabel }}
           </p>
         </div>
 
@@ -1081,6 +1116,8 @@ onBeforeUnmount(() => {
             :session-code="activeId ? activeId.slice(-6).toUpperCase() : '—'"
             :channel="lastChannel ? channelLabel(lastChannel) : ''"
             :duration="durationLabel"
+            :cost="costLabel"
+            :tokens="tokensLabel"
             :phase-label="phaseLabel"
             :citations="latestCitations"
             :tool-count="toolCount"
@@ -1124,6 +1161,8 @@ onBeforeUnmount(() => {
         :session-code="activeId ? activeId.slice(-6).toUpperCase() : '—'"
         :channel="lastChannel ? channelLabel(lastChannel) : ''"
         :duration="durationLabel"
+        :cost="costLabel"
+        :tokens="tokensLabel"
         :phase-label="phaseLabel"
         :citations="latestCitations"
         :tool-count="toolCount"

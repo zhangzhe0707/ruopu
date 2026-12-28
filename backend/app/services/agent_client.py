@@ -85,6 +85,7 @@ def run_turn(
     agent_key: str = "default",
     title: str = "任务执行",
     turn_id: str | None = None,
+    chat_session_id: str | None = None,
 ) -> TurnResult:
     """跑一轮：优先 DSH 运行时（含其会话落盘），失败则回落到网关并标注。"""
 
@@ -118,6 +119,8 @@ def run_turn(
                     "stream": False,
                     # 回合权威 ID：运行时在事件与心跳里原样带回，便于两侧对齐同一次执行
                     "turn_id": turn_id or "",
+                    # 平台任务号：模型网关用它归集任务级用量与费用
+                    "chat_session_id": chat_session_id or "",
                 },
             )
             if turn.status_code >= 400:
@@ -149,6 +152,7 @@ def run_turn(
         ],
         agent_key=agent_key,
         user_id=context.user_id,
+        chat_session_id=chat_session_id,
     )
     return TurnResult(
         reply=str(result["reply"]),

@@ -44,6 +44,11 @@
 | 内部接口 | `/internal/model/stream`、`/internal/runtime/turns/{id}/heartbeat` | 后端 ↔ 运行时，非公开 |
 | FDE 实施 | `/fde/*` | 实施台账、运行事件、快照、令牌、证据包（18 个端点） |
 
+会话列表与详情（`GET /chat/sessions`、`GET /chat/sessions/{id}`）都带 `usage` 对象：
+`prompt_tokens`、`completion_tokens`、`total_tokens`、`requests`、`cost`、`currency`、
+`priced`、`unpriced_models`。费用按任务归集，单价优先取租户登记价，其次取平台参考价；
+没有单价的模型不按 0 元伪装，而是 `priced=false` 并在 `unpriced_models` 列出模型名。
+
 ## 4. 典型调用
 
 ```bash

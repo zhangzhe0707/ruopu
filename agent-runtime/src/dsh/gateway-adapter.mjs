@@ -39,6 +39,7 @@ export class GatewayLlmAdapter extends LlmAdapter {
       messages,
       agent_key: options.agentKey || 'default',
       session_id: options.sessionId || null,
+      chat_session_id: options.chatSessionId || null,
       temperature: options.temperature ?? 0.2,
     }
 
@@ -148,4 +149,3 @@ export async function* readNdjson(stream) {
     }
   }
 }
-

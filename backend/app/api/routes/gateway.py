@@ -28,6 +28,7 @@ class StreamIn(BaseModel):
     messages: list[MessageIn] = Field(default_factory=list)
     agent_key: str = "default"
     session_id: str | None = None
+    chat_session_id: str | None = None
     temperature: float = 0.2
 
 
@@ -70,6 +71,7 @@ def internal_stream(
                 messages,
                 agent_key=payload.agent_key,
                 session_id=payload.session_id,
+                chat_session_id=payload.chat_session_id,
                 user_id=x_user_id,
                 temperature=payload.temperature,
             ):

@@ -19,6 +19,9 @@ export default defineConfig({
     host: '127.0.0.1',
     port: Number(process.env.WEB_PORT || 5173),
     strictPort: true,
+    // design/ 在应用根目录之外：开发服务器默认只允许 web/，共享字体经
+    // /@fs/ 访问会被 403。显式放开仓库根，生产构建不受影响。
+    fs: { allow: [fileURLToPath(new URL('..', import.meta.url))] },
     proxy: {
       '/api': { target: backendTarget, changeOrigin: true },
       '/healthz': { target: backendTarget, changeOrigin: true },

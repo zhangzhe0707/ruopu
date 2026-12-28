@@ -146,6 +146,7 @@ export function createRuntime({ manager, versions }) {
     let finished = false
     // 回合权威 ID 由后端生成并传入；运行时不自己造，保证两侧说的是同一轮
     const turnId = String(body.turn_id || '')
+    const chatSessionId = String(body.chat_session_id || '')
     const heartbeat = createHeartbeat({
       turnId,
       tenantId,
@@ -165,6 +166,7 @@ export function createRuntime({ manager, versions }) {
         llm: entry.llm,
         session,
         input: String(body.content),
+        chatSessionId,
         signal: controller.signal,
         onDelta: (text) => {
           if (sse) sse.event('delta', { content: text })

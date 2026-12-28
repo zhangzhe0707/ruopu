@@ -237,8 +237,10 @@ watch(
           class="alert"
           :class="{ 'is-on': pending > 0 }"
           :title="alertItem.hint"
+          :aria-label="`${alertItem.label} ${pending}`"
         >
           <span class="alert__label">{{ alertItem.label }}</span>
+          <span class="alert__label-short">{{ t('shell.confirmShort') }}</span>
           <b class="alert__count">{{ pending }}</b>
         </RouterLink>
 
@@ -416,6 +418,7 @@ watch(
 .alert {
   display: inline-flex;
   align-items: center;
+  flex: none;
   gap: 6px;
   height: 26px;
   padding: 0 10px;
@@ -424,7 +427,12 @@ watch(
   background: var(--c-surface-2);
   color: var(--c-text-mute);
   font-size: var(--fs-meta);
+  white-space: nowrap;
   text-decoration: none;
+}
+
+.alert__label-short {
+  display: none;
 }
 
 .alert:hover {
@@ -647,6 +655,19 @@ watch(
 
 @media (max-width: 640px) {
   .tenant {
+    display: none;
+  }
+
+  /* 顶栏只留「确认 + 计数」：完整「等你确认」在 390px 会折成两行 */
+  .alert__label {
+    display: none;
+  }
+
+  .alert__label-short {
+    display: inline;
+  }
+
+  .cmd kbd {
     display: none;
   }
 }

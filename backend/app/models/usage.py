@@ -20,7 +20,10 @@ class UsageRecord(Base, IdMixin, TimestampMixin):
     )
     user_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     agent_key: Mapped[str] = mapped_column(String(64), default="default", nullable=False, index=True)
+    # DSH 运行时自己的会话号（诊断用）；平台任务/聊天会话号单独记录，
+    # 否则任务级费用无法从用量流水归集。
     session_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
+    chat_session_id: Mapped[str | None] = mapped_column(String(64), nullable=True, index=True)
     channel: Mapped[str] = mapped_column(String(32), default="gateway", nullable=False)
     provider_model: Mapped[str] = mapped_column(String(120), default="", nullable=False)
     prompt_tokens: Mapped[int] = mapped_column(Integer, default=0, nullable=False)
