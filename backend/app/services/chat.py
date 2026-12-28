@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import threading
+import time
 from datetime import datetime, timezone
 
 from sqlalchemy import func, select
@@ -28,6 +29,24 @@ from app.services.runtime_endpoint import resolve_runtime_endpoint
 
 _inflight: dict[str, dict] = {}
 _lock = threading.Lock()
+# 单独抽出便于测试替换：请求截止时间只看「从进入到进入模型前」经过了多少秒。
+_monotonic = time.monotonic
+
+
+class _RequestDeadlineExceeded(Exception):
+    """请求在进入模型调用前已超过等待上限：不调用模型，直接落 failed。
+
+    典型场景：数据库被冻结，请求卡在检索/写库上直到恢复；这时客户端早已超时
+    放弃，再调用模型只会白烧 token、占住并发，结果也没有人接收。
+    """
+
+    def __init__(self, waited: float, deadline: float) -> None:
+        self.waited = waited
+        self.deadline = deadline
+        super().__init__(
+            f"请求在调用模型前已等待 {waited:.0f} 秒，超过 {deadline:.0f} 秒上限；"
+            "客户端可能已超时放弃，本轮未执行"
+        )
 
 
 def _now() -> str:
@@ -204,6 +223,7 @@ def send_message(
     if len(text) > limit:
         raise ValidationError(f"消息过长：最多 {limit} 字符，当前 {len(text)} 字符")
     turn_started = datetime.now(timezone.utc)
+    request_started = _monotonic()
 
     with _lock:
         if chat.id in _inflight:
@@ -274,6 +294,12 @@ def send_message(
             overflow_error: agent_client.OutputLimitError | None = None
             quota_error: QuotaExceeded | None = None
             try:
+                # 请求截止时间：进入模型调用前先看这一请求已经等了多久。数据库被冻结
+                # 时请求会卡在检索/写库上直到恢复，客户端早已超时放弃——此时不再调用模型。
+                deadline_seconds = float(get_settings().chat_turn_deadline_seconds)
+                waited = _monotonic() - request_started
+                if deadline_seconds > 0 and waited > deadline_seconds:
+                    raise _RequestDeadlineExceeded(waited, deadline_seconds)
                 turn = agent_client.run_turn(
                     session,
                     prompt,
@@ -316,6 +342,11 @@ def send_message(
                 reply = ""
                 error = f"回合超过时限被中止：{exc}"
                 status = "cancelled"
+            except _RequestDeadlineExceeded as exc:
+                transport = "runtime"
+                reply = ""
+                error = str(exc)
+                status = "failed"
             except agent_client.OutputLimitError as exc:
                 transport = "runtime"
                 reply = ""

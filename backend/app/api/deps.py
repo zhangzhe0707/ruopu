@@ -5,7 +5,7 @@ from __future__ import annotations
 from collections.abc import Iterator
 from dataclasses import dataclass
 
-from fastapi import Depends, Header
+from fastapi import Depends, Header, Request
 from sqlalchemy.orm import Session
 
 from app.core.errors import Forbidden, Unauthorized
@@ -16,8 +16,10 @@ from app.services import auth as auth_service
 from app.services.platform_ops import OPS_TENANT_SLUG
 
 
-def db_session() -> Iterator[Session]:
-    yield from get_db()
+def db_session(request: Request) -> Iterator[Session]:
+    """数据库会话依赖：把请求方法交给可用性闸门——写请求不走成功缓存。"""
+
+    yield from get_db(request.method)
 
 
 @dataclass

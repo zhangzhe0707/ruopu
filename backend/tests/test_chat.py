@@ -163,3 +163,38 @@ def test_task_usage_and_cost_are_aggregated_per_chat_session(client):
     rows = {item["id"]: item for item in listing}
     assert rows[chat_id]["usage"] == usage
     assert rows[other_id]["usage"]["total_tokens"] == 0
+
+
+def test_turn_skips_model_when_request_deadline_exceeded(client, monkeypatch):
+    """请求在进入模型前已等待超过上限（典型：数据库冻结后恢复）：不再调用模型。"""
+
+    from app.services import agent_client, chat as chat_service
+
+    owner = register_tenant(client, email="chat-deadline@acme.test", tenant_name="DEADLINE")
+    headers = auth_headers(owner)
+    chat_id = _chat(client, headers, "截止时间")
+
+    called = {"run_turn": 0}
+
+    def _should_not_run(*args, **kwargs):
+        called["run_turn"] += 1
+        raise AssertionError("超过截止时间后不应再调用模型")
+
+    monkeypatch.setattr(agent_client, "run_turn", _should_not_run)
+
+    ticks = iter([1000.0, 1000.0 + 999.0])
+    monkeypatch.setattr(chat_service, "_monotonic", lambda: next(ticks, 9999.0))
+
+    response = client.post(
+        f"/api/chat/sessions/{chat_id}/messages",
+        headers=headers,
+        json={"content": "截止时间之后的一问", "use_knowledge": False},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["turn_status"] == "failed"
+    assert called["run_turn"] == 0
+    last = body["messages"][-1]
+    assert last["role"] == "assistant"
+    assert last["status"] == "failed"
+    assert "未执行" in (last["error"] or "")

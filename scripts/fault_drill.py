@@ -258,8 +258,24 @@ def drill_upstream(token: str, chat_id: str) -> None:
 
 def drill_db(token: str, chat_id: str) -> None:
     print("\n== 故障 4/4：数据库短暂不可用 ==", flush=True)
+    # 先做一次成功探活（写入 1 秒成功缓存），随后立即暂停——2026-12-28 复测 P1：
+    # 缓存窗口内数据库被冻结时，写请求不能带着「刚刚还健康」的旧结论穿过闸门。
+    code, _ = call("GET", "/health", timeout=20)
+    health_at = time.monotonic()
+    check(code == 200, "数据库正常时健康检查 200（成功探活写入缓存）", f"http={code}")
     compose("pause", "postgres", timeout=60)
+    paused_gap = time.monotonic() - health_at
     try:
+        started = time.monotonic()
+        code_window, _ = ask(token, chat_id, "缓存窗口内的一问", timeout=90)
+        elapsed_window = time.monotonic() - started
+        check(
+            code_window == 503,
+            "成功探活后 1 秒内暂停：写请求仍实时探活并返回 503（不复用成功缓存）",
+            f"http={code_window} {elapsed_window:.1f}s gap={paused_gap:.2f}s",
+        )
+        check(elapsed_window < 20, "缓存窗口内业务请求同样快速失败", f"{elapsed_window:.1f}s")
+
         started = time.monotonic()
         code, _ = call("GET", "/health", timeout=90)
         elapsed = time.monotonic() - started
@@ -281,9 +297,26 @@ def drill_db(token: str, chat_id: str) -> None:
     finally:
         compose("unpause", "postgres", timeout=60)
 
+    # 恢复后不先刷新健康检查：失败结果不缓存，第一个请求必须直接成功
+    started = time.monotonic()
+    code, _ = ask(token, chat_id, "恢复后不刷新健康检查的一问", timeout=120)
+    elapsed = time.monotonic() - started
+    check(
+        code == 200,
+        "恢复后不刷新健康检查，首个请求即成功（失败结果不缓存）",
+        f"http={code} {elapsed:.1f}s",
+    )
+
     check(wait_api(120), "数据库恢复后健康检查自动回到 200", "")
     code, _ = ask(token, chat_id, "数据库恢复后的一问")
     check(code == 200, "恢复后可正常对话", f"http={code}")
+
+    # 冻结期间的两条消息都没有写入历史（闸门拦在业务之前）
+    code, detail = call("GET", f"/chat/sessions/{chat_id}", token=token)
+    messages = detail.get("messages") if isinstance(detail, dict) else None
+    users = [m.get("content") for m in (messages or []) if isinstance(m, dict) and m.get("role") == "user"]
+    leaked = "缓存窗口内的一问" in users or "数据库不可用演练" in users
+    check(code == 200 and not leaked, "冻结期间的消息未写入会话历史", f"user_messages={len(users)}")
 
 
 def main() -> int:

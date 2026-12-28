@@ -22,8 +22,9 @@ _probe_lock = threading.Lock()
 _probe: "_Probe | None" = None
 _availability_lock = threading.Lock()
 _availability: dict[str, float | bool] = {"ok": True, "at": 0.0}
-# 业务请求闸门读缓存的时长：1 秒内最多探一次库，既能把「库被冻结」在几秒内
-# 变成 503，也不会让每个请求都多开一条探活连接。
+# 业务请求闸门的成功缓存时长：只读请求（GET/HEAD/OPTIONS）在 1 秒内最多探一次库。
+# 写请求（POST/PUT/PATCH/DELETE）不使用这个缓存，每次进入业务前都实时探活；
+# 失败结果一律不缓存。见 is_available() / get_db()。
 AVAILABILITY_TTL_SECONDS = 1.0
 
 # 行级安全用到的两个事务级 GUC。名字带 app. 前缀，避免与 PostgreSQL 内置参数冲突。
@@ -180,7 +181,7 @@ def session_scope() -> Iterator[Session]:
         session.close()
 
 
-def get_db() -> Iterator[Session]:
+def get_db(method: str = "GET") -> Iterator[Session]:
     """FastAPI 依赖：所有需要数据库的业务路由都从这里拿会话。
 
     在拿会话之前先过可用性闸门：PostgreSQL 被冻结（容器 pause、进程卡死）时
@@ -189,11 +190,18 @@ def get_db() -> Iterator[Session]:
     挂住期间仍占着会话的 in-flight 锁，数据库恢复后旧请求继续跑，紧接着的重试
     就会撞上 409「该会话已有回合在执行」。闸门把这段等待压缩到几秒并返回 503。
 
+    读请求可以复用 1 秒内的成功探活结果；写请求（POST/PUT/PATCH/DELETE）必须
+    实时探活（fresh=True）：2026-12-28 复测发现，暂停发生在成功探活后的 1 秒内
+    时，新消息会带着「刚刚还健康」的旧结论穿过闸门，重新走回挂死 → 409 的老路。
+    有副作用的请求没有缓存的余地。
+
     SQLite 不做闸门：本地文件锁由 busy_timeout 处理，不存在「服务端冻结」。
     """
 
-    if get_engine().dialect.name == "postgresql" and not is_available():
-        raise DatabaseUnavailable("数据库暂不可用，请稍后重试")
+    if get_engine().dialect.name == "postgresql":
+        fresh = str(method or "GET").upper() not in ("GET", "HEAD", "OPTIONS")
+        if not is_available(fresh=fresh):
+            raise DatabaseUnavailable("数据库暂不可用，请稍后重试")
 
     session = get_session_factory()()
     try:
@@ -256,6 +264,10 @@ def ping(timeout_seconds: float = 3.0) -> bool:
     健康检查/业务请求而重复增加（旧实现每次都会新开一条、把连接池占满）。
     超时就把这一轮判定为不可用（返回 False）；数据库恢复后，挂住的探针自己
     返回，下一次调用会开新探针。
+
+    快速失败重试：探针若很快失败（连接被拒绝/被断开，例如数据库刚重启），
+    在剩余预算内立即再开一轮——否则恢复后的第一个请求会吃到一次假 503。
+    挂住的探针（数据库被冻结）不重试，直接判定不可用。
     """
 
     engine = get_engine()
@@ -270,29 +282,51 @@ def ping(timeout_seconds: float = 3.0) -> bool:
             return False
 
     global _probe
-    with _probe_lock:
-        probe = _probe
-        if probe is None or probe.done.is_set():
-            probe = _Probe()
-            _probe = probe
-            threading.Thread(
-                target=_run_probe, args=(probe, engine), name="db-ping", daemon=True
-            ).start()
-    finished = probe.done.wait(timeout_seconds)
-    ok = bool(finished and probe.ok)
+    deadline = time.monotonic() + max(0.05, float(timeout_seconds))
+    ok = False
+    for attempt in range(2):
+        with _probe_lock:
+            probe = _probe
+            if probe is None or probe.done.is_set():
+                probe = _Probe()
+                _probe = probe
+                threading.Thread(
+                    target=_run_probe, args=(probe, engine), name="db-ping", daemon=True
+                ).start()
+        remaining = deadline - time.monotonic()
+        if remaining <= 0:
+            break
+        finished = probe.done.wait(remaining)
+        ok = bool(finished and probe.ok)
+        if ok:
+            break
+        if not finished or attempt == 1:
+            # 探针挂住（数据库被冻结）不重试；第二轮也失败就收手。
+            break
+        # 探针快速失败：剩余预算内立即再探一次。
     _record_availability(ok)
     return ok
 
 
 def is_available(
-    *, ttl_seconds: float = AVAILABILITY_TTL_SECONDS, timeout_seconds: float = 2.0
+    *,
+    ttl_seconds: float = AVAILABILITY_TTL_SECONDS,
+    timeout_seconds: float = 2.0,
+    fresh: bool = False,
 ) -> bool:
-    """业务请求闸门用的可用性判断：结果缓存 ttl_seconds，避免每个请求都探库。"""
+    """业务请求闸门用的可用性判断。
+
+    只缓存「可用」：成功结果在 ttl_seconds 内可供读请求复用（写请求传
+    fresh=True，永远实时探活）。**失败结果绝不缓存**——数据库恢复后第一个请求
+    必须立刻成功，否则会先吃一个 503 再等缓存过期（复测的恢复延迟现象）。
+    """
 
     now = time.monotonic()
     with _availability_lock:
-        if now - float(_availability["at"]) < ttl_seconds:
-            return bool(_availability["ok"])
+        ok = bool(_availability["ok"])
+        age = now - float(_availability["at"])
+    if not fresh and ok and age < ttl_seconds:
+        return True
     return ping(timeout_seconds)
 
 

@@ -185,6 +185,10 @@ class Settings:
     rerank_mode: str
     llm_timeout_seconds: int
     turn_stale_seconds: int
+    # 对话请求在「进入模型调用前」允许等待的总时长（秒）。超过即视为客户端早已
+    # 放弃（前端发送超时 150 秒）：不再调用模型，直接把这一轮落 failed。
+    # 典型场景：数据库被冻结，请求卡在检索/写库上，恢复后不应再继续烧 token。
+    chat_turn_deadline_seconds: int
     # 登录防爆破：账号维度与来源 IP 维度分别计数；任一到阈值临时锁定。
     # IP 阈值放得比账号宽，避免共享出口被个别用户连累。
     login_max_failures: int
@@ -433,6 +437,7 @@ def _build_settings() -> Settings:
         rerank_mode=str(env.get("RERANK_MODE") or "rules").strip().lower(),
         llm_timeout_seconds=_as_int(env.get("LLM_TIMEOUT_SECONDS"), 120),
         turn_stale_seconds=_as_int(env.get("TURN_STALE_SECONDS"), 180),
+        chat_turn_deadline_seconds=_as_int(env.get("CHAT_TURN_DEADLINE_SECONDS"), 120),
         login_max_failures=_as_int(env.get("LOGIN_MAX_FAILURES"), 5),
         login_ip_max_failures=_as_int(env.get("LOGIN_IP_MAX_FAILURES"), 30),
         login_window_seconds=_as_int(env.get("LOGIN_WINDOW_SECONDS"), 900),
