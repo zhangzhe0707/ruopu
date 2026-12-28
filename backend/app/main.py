@@ -14,7 +14,12 @@ from sqlalchemy import text
 
 from app.api.router import api_router
 from app.core.config import get_settings
-from app.core.errors import AppError, RateLimited, sanitized_validation_errors
+from app.core.errors import (
+    AppError,
+    DatabaseUnavailable,
+    RateLimited,
+    sanitized_validation_errors,
+)
 from app.core.migrations import ensure_schema
 
 logger = logging.getLogger("ruopu")
@@ -220,6 +225,9 @@ def create_app() -> FastAPI:
         headers = None
         if isinstance(exc, RateLimited):
             # 客户端据此等待，而不是立刻重试继续推高锁定计数。
+            headers = {"Retry-After": str(exc.retry_after)}
+        elif isinstance(exc, DatabaseUnavailable):
+            # 数据库短暂不可用：告诉客户端几秒后再试，而不是立刻重试继续撞 503。
             headers = {"Retry-After": str(exc.retry_after)}
         return JSONResponse(exc.to_payload(), status_code=exc.status_code, headers=headers)
 

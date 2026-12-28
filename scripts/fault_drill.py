@@ -269,8 +269,15 @@ def drill_db(token: str, chat_id: str) -> None:
         started = time.monotonic()
         code2, body2 = ask(token, chat_id, "数据库不可用演练", timeout=90)
         elapsed2 = time.monotonic() - started
-        check(code2 >= 500 or code2 == 0, "数据库不可用时请求返回失败（而非静默成功）", f"http={code2} {elapsed2:.1f}s")
-        info("数据库故障期间的请求耗时", f"{elapsed2:.1f}s")
+        # 2026-12-28 复测：只断言「失败」不够——请求曾挂到客户端 90 秒超时，
+        # 库恢复后那条请求继续跑完并占着会话 in-flight 锁，紧接着的重试撞 409。
+        # 正确行为是闸门在几秒内返回 503，请求不进入业务、不占会话。
+        check(
+            code2 == 503,
+            "数据库不可用时业务请求返回 503（快速失败，而非挂到客户端超时）",
+            f"http={code2} {elapsed2:.1f}s",
+        )
+        check(elapsed2 < 20, "数据库不可用期间业务请求耗时在 20 秒内", f"{elapsed2:.1f}s")
     finally:
         compose("unpause", "postgres", timeout=60)
 

@@ -782,6 +782,19 @@
       "command": "cd backend && \"{PY}\" -m pytest -q tests/test_e2e_round4.py -k inbound_webhook --basetemp=../tmp/golden/g-ds-02",
       "min_passed": 3,
       "timeout": 300
+    },
+    {
+      "id": "G-DB-01",
+      "domain": "可用性与恢复",
+      "title": "数据库冻结时业务请求快速 503，恢复后同一会话不再撞 409",
+      "priority": "P0",
+      "tier": "core",
+      "covers": ["FR-OBS-001", "FR-CHAT-002"],
+      "why": "PostgreSQL 被 pause 时业务请求会挂到客户端 90 秒超时；恢复后旧请求继续跑完整回合、仍占着会话 in-flight 锁，紧接着的重试得到 409「该会话已有回合在执行」（2026-12-28 故障复测原样复发）。",
+      "requires": ["backend", "sqlite"],
+      "command": "cd backend && \"{PY}\" -m pytest -q tests/test_db_availability.py --basetemp=../tmp/golden/g-db-01",
+      "min_passed": 3,
+      "timeout": 180
     }
   ]
 }

@@ -5,15 +5,26 @@ from __future__ import annotations
 from collections.abc import Iterator
 from contextlib import contextmanager
 import threading
+import time
 
 from sqlalchemy import create_engine, event, text
 from sqlalchemy.engine import Engine
 from sqlalchemy.orm import Session, sessionmaker
 
 from app.core.config import Settings, get_settings
+from app.core.errors import DatabaseUnavailable
 
 _engine: Engine | None = None
 _session_factory: sessionmaker[Session] | None = None
+
+# 数据库可用性探测的共享状态。见 ping() / is_available()。
+_probe_lock = threading.Lock()
+_probe: "_Probe | None" = None
+_availability_lock = threading.Lock()
+_availability: dict[str, float | bool] = {"ok": True, "at": 0.0}
+# 业务请求闸门读缓存的时长：1 秒内最多探一次库，既能把「库被冻结」在几秒内
+# 变成 503，也不会让每个请求都多开一条探活连接。
+AVAILABILITY_TTL_SECONDS = 1.0
 
 # 行级安全用到的两个事务级 GUC。名字带 app. 前缀，避免与 PostgreSQL 内置参数冲突。
 RLS_TENANT_SETTING = "app.tenant_id"
@@ -170,7 +181,19 @@ def session_scope() -> Iterator[Session]:
 
 
 def get_db() -> Iterator[Session]:
-    """FastAPI 依赖。"""
+    """FastAPI 依赖：所有需要数据库的业务路由都从这里拿会话。
+
+    在拿会话之前先过可用性闸门：PostgreSQL 被冻结（容器 pause、进程卡死）时
+    TCP 仍然通，`statement_timeout` 要等服务端开始执行才计时、`tcp_user_timeout`
+    在对方内核照常 ACK 时也不会触发——直接查询会一直挂到客户端超时。请求线程
+    挂住期间仍占着会话的 in-flight 锁，数据库恢复后旧请求继续跑，紧接着的重试
+    就会撞上 409「该会话已有回合在执行」。闸门把这段等待压缩到几秒并返回 503。
+
+    SQLite 不做闸门：本地文件锁由 busy_timeout 处理，不存在「服务端冻结」。
+    """
+
+    if get_engine().dialect.name == "postgresql" and not is_available():
+        raise DatabaseUnavailable("数据库暂不可用，请稍后重试")
 
     session = get_session_factory()()
     try:
@@ -182,24 +205,57 @@ def get_db() -> Iterator[Session]:
 def reset_engine() -> None:
     """测试用：丢弃现有连接池。"""
 
-    global _engine, _session_factory
+    global _engine, _session_factory, _probe
     if _engine is not None:
         _engine.dispose()
     _engine = None
     _session_factory = None
+    with _probe_lock:
+        _probe = None
+    with _availability_lock:
+        _availability["ok"] = True
+        _availability["at"] = 0.0
+
+
+class _Probe:
+    """一次探活的结果。探针线程写 done / ok，等待方只读。"""
+
+    __slots__ = ("done", "ok")
+
+    def __init__(self) -> None:
+        self.done = threading.Event()
+        self.ok = False
+
+
+def _record_availability(ok: bool) -> None:
+    with _availability_lock:
+        _availability["ok"] = bool(ok)
+        _availability["at"] = time.monotonic()
+
+
+def _run_probe(probe: _Probe, engine: Engine) -> None:
+    try:
+        with engine.connect() as conn:
+            conn.execute(text("SELECT 1"))
+        probe.ok = True
+    except Exception:  # noqa: BLE001
+        probe.ok = False
+    finally:
+        probe.done.set()
 
 
 def ping(timeout_seconds: float = 3.0) -> bool:
-    """探活：带硬超时，绝不让健康检查把请求拖住。
+    """探活：带硬超时，绝不让健康检查或业务闸门把请求拖住。
 
     为什么需要应用层超时：数据库"进程被冻结/容器被 pause"时，TCP 仍是通的
     （内核照常 ACK），`tcp_user_timeout` 不会触发；`statement_timeout` 也要等
     服务端开始执行才计时。结果是 SELECT 1 永远不返回——实测健康检查能挂到
     客户端超时（90 秒以上）。
 
-    这里的取舍：超时就把这一轮判定为不可用（返回 False），把等待限制在
-    timeout_seconds。挂住的那条连接会一直占着，直到数据库恢复或连接被回收；
-    因此连接池的 pool_recycle 必须设成有限值（见 build_engine）。
+    单飞：同一时刻只允许一个探针在跑。挂住的那条连接与线程不会因为后续每次
+    健康检查/业务请求而重复增加（旧实现每次都会新开一条、把连接池占满）。
+    超时就把这一轮判定为不可用（返回 False）；数据库恢复后，挂住的探针自己
+    返回，下一次调用会开新探针。
     """
 
     engine = get_engine()
@@ -207,24 +263,37 @@ def ping(timeout_seconds: float = 3.0) -> bool:
         try:
             with engine.connect() as conn:
                 conn.execute(text("SELECT 1"))
+            _record_availability(True)
             return True
         except Exception:  # noqa: BLE001
+            _record_availability(False)
             return False
 
-    result: dict[str, bool] = {"ok": False}
+    global _probe
+    with _probe_lock:
+        probe = _probe
+        if probe is None or probe.done.is_set():
+            probe = _Probe()
+            _probe = probe
+            threading.Thread(
+                target=_run_probe, args=(probe, engine), name="db-ping", daemon=True
+            ).start()
+    finished = probe.done.wait(timeout_seconds)
+    ok = bool(finished and probe.ok)
+    _record_availability(ok)
+    return ok
 
-    def _probe() -> None:
-        try:
-            with engine.connect() as conn:
-                conn.execute(text("SELECT 1"))
-            result["ok"] = True
-        except Exception:  # noqa: BLE001
-            result["ok"] = False
 
-    worker = threading.Thread(target=_probe, name="db-ping", daemon=True)
-    worker.start()
-    worker.join(timeout_seconds)
-    return result["ok"]
+def is_available(
+    *, ttl_seconds: float = AVAILABILITY_TTL_SECONDS, timeout_seconds: float = 2.0
+) -> bool:
+    """业务请求闸门用的可用性判断：结果缓存 ttl_seconds，避免每个请求都探库。"""
+
+    now = time.monotonic()
+    with _availability_lock:
+        if now - float(_availability["at"]) < ttl_seconds:
+            return bool(_availability["ok"])
+    return ping(timeout_seconds)
 
 
 def dialect_name() -> str:

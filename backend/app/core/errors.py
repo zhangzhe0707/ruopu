@@ -70,6 +70,20 @@ class UpstreamError(AppError):
     code = "upstream_error"
 
 
+class DatabaseUnavailable(AppError):
+    """数据库暂不可用（被冻结/断连）：业务请求快速失败，而不是挂到客户端超时。
+
+    与健康检查的区别：健康检查用 db.ping() 自己给出 degraded 载荷；业务请求
+    在进入数据库前先过可用性闸门，库不可用时几秒内返回 503，避免请求线程
+    一直占着连接与会话锁（实测会挂到客户端 90 秒超时，恢复后旧请求继续跑，
+    紧接着的重试撞上 409）。
+    """
+
+    status_code = 503
+    code = "database_unavailable"
+    retry_after = 3
+
+
 def sanitized_validation_errors(errors: list[dict[str, Any]]) -> list[dict[str, Any]]:
     """把 FastAPI/Pydantic 的校验错误收敛成可供前端定位的字段。
 
