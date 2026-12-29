@@ -18,6 +18,7 @@
 | --- | --- | --- |
 | [../README.md](../README.md) | 项目定位、特性、5 分钟启动 | 第一次接触 |
 | [architecture.md](architecture.md) | 架构、分层、关键设计取舍 | 评估 / 二次开发前 |
+| [design-system.md](design-system.md) | 设计系统（OpenDesign · IBM 参考）与令牌口径 | 改界面前 |
 | [deployment.md](deployment.md) | 私有化与离线安装、目标机要求、内网模型接法 | 准备部署时 |
 | [configuration.md](configuration.md) | 环境变量清单与默认值 | 改配置时 |
 | [security.md](security.md) | 租户隔离、认证、密钥、RLS、审计 | 安全评审 / 上线前 |

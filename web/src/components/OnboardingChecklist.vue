@@ -150,6 +150,10 @@ function toggle() {
   color: var(--c-text);
 }
 
+.onb__toggle:active {
+  color: var(--c-accent);
+}
+
 .onb__list {
   margin-top: var(--sp-2);
   display: flex;

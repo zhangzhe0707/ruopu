@@ -1,5 +1,6 @@
 /* 基础层：重置 + 排版 + 通用表面工具类。不含业务组件外观。
-   视觉基调：冷灰画布 + 白卡片；层次来自描边、极轻投影与留白，不铺纸纹。 */
+   视觉基调（OpenDesign · IBM）：浅灰画布 + 白面板 + 1px 硬线；层次来自描边与留白，
+   阴影只做极轻的浮起提示（IBM 规范：扁平表面优先，避免浓重投影）。 */
 
 *,
 *::before,
@@ -40,6 +41,20 @@ blockquote,
 dl,
 dd {
   margin: 0;
+}
+
+/* IBM 规范：标题用常规/中等字重（400/500），不用 700 粗体；
+   字体只打包了 400 与 500 两档，避免浏览器合成假粗体。 */
+h1,
+h2,
+h3,
+h4 {
+  font-weight: 500;
+}
+
+strong,
+b {
+  font-weight: 500;
 }
 
 ul,
@@ -144,7 +159,7 @@ pre,
   white-space: nowrap;
 }
 
-/* ---- 卡片：界面里所有分组的唯一容器形态 ---- */
+/* ---- 卡片：界面里所有分组的唯一容器形态（IBM：1px 边框 + 8px 圆角，扁平不浮） ---- */
 .surface,
 .surface-raised,
 .glass,
@@ -152,7 +167,10 @@ pre,
   background: var(--c-surface);
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
-  box-shadow: var(--shadow-2);
+}
+
+.surface-raised {
+  box-shadow: var(--shadow-1);
 }
 
 .glass {
@@ -175,7 +193,7 @@ pre,
   gap: var(--sp-4);
   padding: var(--sp-4) var(--sp-5);
   border-bottom: 1px solid var(--c-line);
-  min-height: 48px;
+  min-height: 44px;
 }
 
 .card__title {
@@ -184,8 +202,8 @@ pre,
   gap: var(--sp-3);
   font-family: var(--f-body);
   font-size: var(--fs-sm);
-  font-weight: 600;
-  letter-spacing: var(--ls-tight);
+  font-weight: 500;
+  letter-spacing: 0;
   color: var(--c-text);
 }
 
@@ -222,14 +240,14 @@ pre,
   color: var(--c-text-mute);
 }
 
-/* ---- 状态徽标：色块 + 圆点，替代纯文字状态 ---- */
+/* ---- 状态徽标：IBM Carbon Tag 语法 —— 4px 圆角矩形 + 1px 描边 + 色点 ---- */
 .badge {
   display: inline-flex;
   align-items: center;
   gap: 5px;
   height: 22px;
   padding: 0 8px;
-  border-radius: var(--r-pill);
+  border-radius: var(--r-1);
   border: 1px solid var(--c-line);
   background: var(--c-surface-2);
   font-size: var(--fs-meta);

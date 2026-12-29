@@ -639,7 +639,7 @@ onMounted(load)
 .pane__title {
   margin: 0;
   font-size: var(--fs-md);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .pane__sub {

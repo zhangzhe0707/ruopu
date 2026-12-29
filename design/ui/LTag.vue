@@ -23,7 +23,7 @@ withDefaults(
   height: 22px;
   padding: 0 8px;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-1);
   background: var(--c-surface-2);
   font-size: var(--fs-meta);
   font-weight: 500;

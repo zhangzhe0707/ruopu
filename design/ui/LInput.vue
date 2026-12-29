@@ -75,7 +75,6 @@ const boundAttrs = computed(() => ({ ...inputAttrs.value, ...controlAttrs.value 
   border: 1px solid var(--c-line-strong);
   border-radius: var(--r-1);
   background: var(--c-surface);
-  box-shadow: var(--shadow-1);
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
@@ -90,13 +89,13 @@ const boundAttrs = computed(() => ({ ...inputAttrs.value, ...controlAttrs.value 
 
 .linput:focus-within {
   border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px var(--c-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
   outline: none;
 }
 
 .linput.is-invalid {
   border-color: var(--c-danger);
-  box-shadow: 0 0 0 3px var(--c-danger-wash);
+  box-shadow: inset 0 0 0 1px var(--c-danger);
 }
 
 .linput.is-disabled {

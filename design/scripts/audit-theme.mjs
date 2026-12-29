@@ -3,6 +3,7 @@
  * 双主题审计：可机器校验，不靠观感。
  *
  * 主题口径：:root 是浅色（默认），[data-theme="dark"] 是深色覆盖。
+ * 视觉依据：OpenDesign 参考 ibm（IBM Blue 60 #0F62FE / Gray 100 #161616 / Gray 10 #F4F4F4）。
  *
  * 检查项
  *   0. 默认主题与关键色：theme.ts 的 DEFAULT_THEME 必须是 light；:root 的关键色必须等于约定值
@@ -117,14 +118,14 @@ if (!defaultMatch || defaultMatch[1] !== 'light') {
 }
 
 const expectedLight = {
-  '--c-bg': '#f4f6fa',
+  '--c-bg': '#f4f4f4',
   '--c-surface': '#ffffff',
-  '--c-surface-2': '#f8fafc',
-  '--c-text': '#0b1220',
-  '--c-text-dim': '#475467',
-  '--c-line': '#e6eaf1',
-  '--c-accent': '#3d5afe',
-  '--c-attention': '#b54708',
+  '--c-surface-2': '#f8f8f8',
+  '--c-text': '#161616',
+  '--c-text-dim': '#525252',
+  '--c-line': '#e0e0e0',
+  '--c-accent': '#0f62fe',
+  '--c-attention': '#8d6708',
 }
 for (const [key, want] of Object.entries(expectedLight)) {
   const got = String(resolveVar(key, base)).trim().toLowerCase()

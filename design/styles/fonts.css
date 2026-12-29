@@ -2,10 +2,10 @@
  * 自托管字体。文件位于 design/fonts/，用相对路径引用，
  * 由 Vite 在构建时作为资源打包，web 与 ops-web 共用同一份。
  *
- * - Archivo 600：展示体（页面标题、大数字）
- * - IBM Plex Sans 400/500：正文与界面
+ * - IBM Plex Sans 400/500：展示与正文（IBM 规范：全部主要文本用 Plex Sans，大标题 400 字重）
  * - IBM Plex Mono 400/500：编号、时间码、token、快捷键
  * - Noto Sans SC 可变字重：中文正文与标题回退
+ * - Archivo：旧展示体，仅保留字体声明兼容，已不在字体栈中使用
  */
 
 @font-face {

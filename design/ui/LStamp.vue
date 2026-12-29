@@ -25,7 +25,6 @@ withDefaults(
   line-height: 1;
   letter-spacing: 0.1em;
   white-space: nowrap;
-  transform: rotate(-1.5deg);
 }
 
 .stamp--ok {

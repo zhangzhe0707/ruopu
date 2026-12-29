@@ -213,16 +213,12 @@ watch(
     <header v-if="!isPublic" class="masthead">
       <div class="topline">
         <RouterLink to="/" class="brand" aria-label="Ruopu 首页">
-          <!-- 品牌标记：墨黑圆角方块上的晶格网格，一格点亮为靛蓝 -->
+          <!-- 品牌标记（IBM 2x 网格）：四格方块，右下角点亮为 IBM 蓝 -->
           <svg class="brand__mark" viewBox="0 0 24 24" width="26" height="26" aria-hidden="true">
-            <rect width="24" height="24" rx="7" fill="var(--c-text)" />
-            <path
-              d="M8 3.5v17M16 3.5v17M3.5 8h17M3.5 16h17"
-              stroke="var(--c-bg)"
-              stroke-width="1"
-              opacity="0.3"
-            />
-            <rect x="14.1" y="6.1" width="3.8" height="3.8" rx="1.1" fill="var(--c-accent)" />
+            <rect x="0" y="0" width="11" height="11" fill="var(--c-text)" />
+            <rect x="13" y="0" width="11" height="11" fill="var(--c-text)" />
+            <rect x="0" y="13" width="11" height="11" fill="var(--c-text)" />
+            <rect x="13" y="13" width="11" height="11" fill="var(--c-accent)" />
           </svg>
           <span class="brand__name">RUOPU</span>
         </RouterLink>
@@ -351,15 +347,14 @@ watch(
   z-index: 20;
   background: var(--c-surface);
   border-bottom: 1px solid var(--c-line);
-  box-shadow: var(--shadow-1);
 }
 
-/* ---------- 顶条：60px ---------- */
+/* ---------- 顶条：56px（IBM 式扁平 masthead） ---------- */
 .topline {
   display: flex;
   align-items: center;
   gap: var(--sp-5);
-  height: 60px;
+  height: var(--h-rail);
   /* 顶栏内容与页面内容同宽对齐；bar 本身仍铺满，分隔线不出现缺口 */
   padding-inline: max(var(--pad-page), calc((100% - var(--w-content)) / 2 + var(--pad-page)));
 }
@@ -377,6 +372,10 @@ watch(
   text-decoration: none;
 }
 
+.brand:active {
+  opacity: 0.78;
+}
+
 .brand__mark {
   flex: none;
   display: block;
@@ -385,8 +384,8 @@ watch(
 .brand__name {
   font-family: var(--f-display);
   font-size: 13px;
-  font-weight: 700;
-  letter-spacing: 0.16em;
+  font-weight: 500;
+  letter-spacing: 0.14em;
   color: var(--c-text);
 }
 
@@ -401,7 +400,7 @@ watch(
   height: 26px;
   padding: 0 10px;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-1);
   background: var(--c-surface-2);
   font-size: var(--fs-meta);
   color: var(--c-text-dim);
@@ -423,7 +422,7 @@ watch(
   height: 26px;
   padding: 0 10px;
   border: 1px solid var(--c-line);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-1);
   background: var(--c-surface-2);
   color: var(--c-text-mute);
   font-size: var(--fs-meta);
@@ -450,7 +449,7 @@ watch(
 .alert__count {
   font-family: var(--f-mono);
   font-variant-numeric: tabular-nums;
-  font-weight: 600;
+  font-weight: 500;
   font-size: var(--fs-meta);
 }
 
@@ -491,7 +490,7 @@ watch(
   margin-left: auto;
   font-family: var(--f-mono);
   font-size: 10px;
-  padding: 1px 5px;
+  padding: 1px 4px;
   border: 1px solid var(--c-line);
   border-radius: 4px;
   background: var(--c-surface);
@@ -503,7 +502,7 @@ watch(
   align-items: center;
   justify-content: center;
   width: 32px;
-  height: 32px;
+  height: var(--h-ctl-sm);
   border: 1px solid transparent;
   border-radius: var(--r-1);
   color: var(--c-text-dim);
@@ -521,21 +520,21 @@ watch(
   justify-content: center;
   width: 30px;
   height: 30px;
-  border-radius: 50%;
-  border: 1px solid var(--c-accent-border);
-  background: var(--c-accent-wash);
-  color: var(--c-accent);
+  border-radius: var(--r-1);
+  border: 1px solid var(--c-line-strong);
+  background: var(--c-surface);
+  color: var(--c-text);
   font-family: var(--f-mono);
   font-size: var(--fs-meta);
-  font-weight: 600;
+  font-weight: 500;
   cursor: pointer;
 }
 
-/* ---------- 导航行：52px，胶囊式 ---------- */
+/* ---------- 导航行：44px，IBM 标签页式 —— 激活项 2px 蓝色下划线 ---------- */
 .navrow {
   display: flex;
   align-items: center;
-  gap: var(--sp-1);
+  gap: 0;
   height: var(--h-nav);
   padding-inline: max(var(--pad-page), calc((100% - var(--w-content)) / 2 + var(--pad-page)));
 }
@@ -545,9 +544,10 @@ watch(
   display: inline-flex;
   align-items: center;
   gap: var(--sp-2);
-  height: 32px;
+  height: var(--h-nav);
   padding: 0 12px;
-  border-radius: var(--r-1);
+  border-radius: 0;
+  border-bottom: 2px solid transparent;
   color: var(--c-text-dim);
   font-size: var(--fs-sm);
   text-decoration: none;
@@ -563,8 +563,9 @@ watch(
 
 .navrow__item.is-active {
   color: var(--c-text);
-  font-weight: 600;
-  background: var(--c-surface-3);
+  font-weight: 500;
+  border-bottom-color: var(--c-accent);
+  background: transparent;
 }
 
 .navrow__item.is-active::after {
@@ -599,7 +600,7 @@ watch(
   height: var(--h-ctl-sm);
   padding: 0 var(--sp-3);
   border: 1px solid var(--c-accent-border);
-  border-radius: var(--r-pill);
+  border-radius: var(--r-1);
   background: var(--c-accent-wash);
   color: var(--c-accent);
   font-size: var(--fs-micro);

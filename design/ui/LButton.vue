@@ -66,8 +66,7 @@ withDefaults(
   background: var(--c-action);
   border-color: var(--c-action);
   color: var(--c-text-invert);
-  font-weight: 600;
-  box-shadow: var(--shadow-1);
+  font-weight: 500;
 }
 
 .lbtn--solid:hover:not(:disabled) {
@@ -81,13 +80,18 @@ withDefaults(
 
 .lbtn--outline {
   background: var(--c-surface);
-  box-shadow: var(--shadow-1);
+  border-color: var(--c-accent);
+  color: var(--c-accent);
 }
 
 .lbtn--outline:hover:not(:disabled) {
-  background: var(--c-surface-2);
-  border-color: var(--c-line-strong);
-  color: var(--c-text);
+  background: var(--c-accent-wash);
+  border-color: var(--c-accent-hover);
+  color: var(--c-accent-hover);
+}
+
+.lbtn--outline:active:not(:disabled) {
+  background: var(--c-accent-wash-2);
 }
 
 .lbtn--ghost {

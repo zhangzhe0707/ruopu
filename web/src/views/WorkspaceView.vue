@@ -476,7 +476,7 @@ function openTask(id: string) {
 .head__title {
   font-family: var(--f-display);
   font-size: var(--fs-display);
-  font-weight: 700;
+  font-weight: 400;
   line-height: var(--lh-tight);
   letter-spacing: var(--ls-display);
   color: var(--c-text);
@@ -511,7 +511,6 @@ function openTask(id: string) {
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .reading__label {
@@ -525,8 +524,8 @@ function openTask(id: string) {
   font-family: var(--f-display);
   font-variant-numeric: tabular-nums;
   font-size: 30px;
-  font-weight: 700;
-  letter-spacing: var(--ls-tight);
+  font-weight: 400;
+  letter-spacing: var(--ls-display);
   line-height: 1.15;
   color: var(--c-text);
 }
@@ -561,7 +560,6 @@ function openTask(id: string) {
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .block + .block {
@@ -578,7 +576,7 @@ function openTask(id: string) {
 
 .block__title {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: var(--ls-tight);
   color: var(--c-text);
 }
@@ -716,7 +714,7 @@ function openTask(id: string) {
 .starter__title {
   font-family: var(--f-display);
   font-size: var(--fs-lead);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-text);
 }
 
@@ -738,7 +736,6 @@ function openTask(id: string) {
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .fact {

@@ -369,7 +369,7 @@ onMounted(load)
   margin-top: 4px;
   font-family: var(--f-display);
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: var(--ls-tight);
   color: var(--c-text);
 }

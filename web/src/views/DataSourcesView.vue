@@ -581,7 +581,7 @@ onMounted(load)
 .stats b {
   font-family: var(--f-mono);
   font-size: 22px;
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-text);
 }
 
@@ -672,7 +672,7 @@ onMounted(load)
 .sub-title {
   margin: 0 0 var(--sp-3);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .lineage {

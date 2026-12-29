@@ -92,6 +92,10 @@ function headingTag(level: number | null) {
   background: var(--c-surface-2);
 }
 
+.block:active {
+  background: var(--c-surface-3);
+}
+
 .block.is-target {
   border-left-color: var(--c-accent);
   background: var(--c-accent-wash);
@@ -99,7 +103,7 @@ function headingTag(level: number | null) {
 
 .block__heading {
   font-size: var(--fs-body);
-  font-weight: 650;
+  font-weight: 500;
   color: var(--c-text);
   line-height: var(--lh-snug);
 }

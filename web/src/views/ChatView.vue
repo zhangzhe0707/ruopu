@@ -1223,7 +1223,7 @@ onBeforeUnmount(() => {
   margin: 4px 0 2px;
   font-family: var(--f-display);
   font-size: 24px;
-  font-weight: 700;
+  font-weight: 400;
   line-height: var(--lh-tight);
   letter-spacing: var(--ls-display);
   color: var(--c-text);
@@ -1360,7 +1360,6 @@ onBeforeUnmount(() => {
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
   overflow: hidden;
 }
 
@@ -1509,7 +1508,7 @@ onBeforeUnmount(() => {
 .msg__md :deep(h4) {
   margin: var(--sp-4) 0 var(--sp-2);
   font-size: var(--fs-lead);
-  font-weight: 600;
+  font-weight: 500;
   line-height: var(--lh-tight);
 }
 
@@ -1788,14 +1787,13 @@ onBeforeUnmount(() => {
   border: 1px solid var(--c-line-strong);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-1);
   overflow: hidden;
   transition: border-color var(--dur-fast) var(--ease), box-shadow var(--dur-fast) var(--ease);
 }
 
 .composer__field:focus-within {
   border-color: var(--c-accent-dim);
-  box-shadow: 0 0 0 2px var(--c-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
 }
 
 /* 输入框自己不再画边框：焦点由外层容器统一表达，避免双层描边 */

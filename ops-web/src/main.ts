@@ -4,9 +4,9 @@ import router from './router'
 import '@design/styles/fonts.css'
 import '@design/styles/tokens.css'
 import '@design/styles/base.css'
-import { applyTheme } from '@design'
+import { initTheme } from '@design'
 import './styles/ops.css'
 
-// 运营台保持深色：共享令牌的默认主题已改为浅色，这里显式锁定，避免运营台外观被租户端改版带走。
-applyTheme('dark')
+// 与租户端共用同一套主题：默认浅色，用户在顶栏切换后写入 localStorage。
+initTheme()
 createApp(App).use(router).mount('#app')

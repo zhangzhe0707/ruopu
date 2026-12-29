@@ -114,7 +114,7 @@ const emit = defineEmits<{ 'update:modelValue': [boolean] }>()
 
 .ldialog__title {
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: var(--ls-tight);
   color: var(--c-text);
 }

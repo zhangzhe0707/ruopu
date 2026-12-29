@@ -376,7 +376,7 @@ onUnmounted(() => window.removeEventListener('keydown', onGlobalKey))
   display: flex;
   align-items: center;
   gap: var(--sp-4);
-  height: 42px;
+  height: var(--h-ctl-lg);
   padding: 0 var(--sp-5);
   border-bottom: 1px solid var(--c-groove);
 }

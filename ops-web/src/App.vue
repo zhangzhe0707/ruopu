@@ -36,9 +36,10 @@ onMounted(async () => {
     <aside v-if="!isPublic" class="side">
       <RouterLink to="/tenants" class="brand">
         <svg viewBox="0 0 24 24" width="24" height="24" aria-hidden="true">
-          <rect x="0.75" y="0.75" width="22.5" height="22.5" rx="6" fill="var(--c-surface-2)" stroke="var(--c-line-strong)" />
-          <path d="M7 2v20M12 2v20M17 2v20M2 7h20M2 12h20M2 17h20" stroke="var(--c-line)" stroke-width="0.7" />
-          <rect x="10.4" y="10.4" width="3.2" height="3.2" rx="0.8" fill="var(--c-accent)" />
+          <rect x="0" y="0" width="11" height="11" fill="var(--c-text)" />
+          <rect x="13" y="0" width="11" height="11" fill="var(--c-text)" />
+          <rect x="0" y="13" width="11" height="11" fill="var(--c-text)" />
+          <rect x="13" y="13" width="11" height="11" fill="var(--c-accent)" />
         </svg>
         <span>RUOPU <b>OPS</b></span>
       </RouterLink>
@@ -101,10 +102,8 @@ onMounted(async () => {
   flex-direction: column;
   gap: var(--sp-4);
   padding: var(--sp-4) var(--sp-3);
-  border-right: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
-  background-image: var(--glass-highlight);
+  border-right: 1px solid var(--c-line);
+  background: var(--c-surface);
 }
 
 .brand {
@@ -133,7 +132,8 @@ onMounted(async () => {
   gap: var(--sp-3);
   height: var(--h-nav);
   padding: 0 var(--sp-3);
-  border-radius: var(--r-1);
+  border-left: 2px solid transparent;
+  border-radius: 0;
   color: var(--c-text-dim);
   font-size: var(--fs-sm);
   text-decoration: none;
@@ -145,9 +145,15 @@ onMounted(async () => {
   text-decoration: none;
 }
 
+.nav__item:active {
+  background: var(--c-surface-3);
+}
+
 .nav__item.is-active {
   background: var(--c-accent-wash);
+  border-left-color: var(--c-accent);
   color: var(--c-text);
+  font-weight: 500;
 }
 
 .side__foot {
@@ -177,9 +183,8 @@ onMounted(async () => {
   gap: var(--sp-3);
   height: var(--h-rail);
   padding: 0 var(--sp-6);
-  border-bottom: 1px solid var(--glass-border);
-  background: var(--glass-bg);
-  backdrop-filter: blur(var(--glass-blur));
+  border-bottom: 1px solid var(--c-line);
+  background: var(--c-surface);
   position: sticky;
   top: 0;
   z-index: 10;
@@ -194,7 +199,7 @@ onMounted(async () => {
 
 .top__here {
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-text);
   white-space: nowrap;
 }

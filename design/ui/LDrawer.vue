@@ -99,7 +99,7 @@ const emit = defineEmits<{ 'update:modelValue': [boolean] }>()
 
 .ldrawer__title {
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: var(--ls-tight);
 }
 

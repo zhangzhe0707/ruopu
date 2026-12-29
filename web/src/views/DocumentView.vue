@@ -572,7 +572,6 @@ onMounted(load)
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .card__head {
@@ -612,7 +611,7 @@ onMounted(load)
 .score__num {
   font-family: var(--f-display);
   font-size: 34px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: var(--ls-tight);
 }
 

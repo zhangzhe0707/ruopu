@@ -64,7 +64,6 @@ const emit = defineEmits<{ 'update:modelValue': [string] }>()
 .ltabs__trigger[data-state='active'] {
   background: var(--c-surface);
   color: var(--c-text);
-  box-shadow: var(--shadow-1);
 }
 
 .ltabs__hint {

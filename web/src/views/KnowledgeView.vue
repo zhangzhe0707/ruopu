@@ -141,7 +141,7 @@ const columns = [
   { key: 'embedding_channel', title: '检索模型来源', width: '132px' },
   { key: 'size_bytes', title: '大小', width: '84px', align: 'right' as const, mono: true },
   { key: 'created_at', title: '入库时间', width: '150px', mono: true },
-  { key: 'actions', title: '', width: '96px', align: 'right' as const },
+  { key: 'actions', title: '', width: '120px', align: 'right' as const },
 ]
 
 /** 文档类型按人话显示；未知类型原样透出，不硬编一个错标签。 */

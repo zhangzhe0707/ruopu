@@ -735,20 +735,19 @@ onMounted(async () => {
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .pane__title {
   margin: 0;
   font-size: var(--fs-md);
-  font-weight: 650;
+  font-weight: 500;
   letter-spacing: var(--ls-tight);
 }
 
 .pane__sub {
   margin: var(--sp-3) 0 0;
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-text);
 }
 
@@ -810,7 +809,6 @@ onMounted(async () => {
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .fact__label {
@@ -822,7 +820,7 @@ onMounted(async () => {
 .fact__value {
   font-family: var(--f-display);
   font-size: 22px;
-  font-weight: 700;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   letter-spacing: var(--ls-tight);
   color: var(--c-text);

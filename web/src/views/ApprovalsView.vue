@@ -314,7 +314,7 @@ onBeforeUnmount(() => {
   align-items: center;
   gap: var(--sp-3);
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-text);
 }
 

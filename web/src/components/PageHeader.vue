@@ -33,7 +33,8 @@ withDefaults(
   display: flex;
   flex-direction: column;
   gap: 6px;
-  padding-bottom: var(--sp-1);
+  padding-bottom: var(--sp-5);
+  border-bottom: 1px solid var(--c-line);
 }
 
 .phead__crumbs {
@@ -57,8 +58,8 @@ withDefaults(
 
 .phead__title {
   font-family: var(--f-display);
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 400;
   letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
   color: var(--c-ink);

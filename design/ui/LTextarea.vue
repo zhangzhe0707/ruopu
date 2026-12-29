@@ -49,7 +49,6 @@ const controlAttrs = computed(() =>
   border: 1px solid var(--c-line-strong);
   border-radius: var(--r-1);
   background: var(--c-surface);
-  box-shadow: var(--shadow-1);
   color: var(--c-text);
   font-size: var(--fs-sm);
   line-height: var(--lh-snug);
@@ -59,7 +58,7 @@ const controlAttrs = computed(() =>
 
 .ltextarea:focus {
   border-color: var(--c-accent);
-  box-shadow: 0 0 0 3px var(--c-accent-wash);
+  box-shadow: inset 0 0 0 1px var(--c-accent);
   outline: none;
 }
 
@@ -69,6 +68,6 @@ const controlAttrs = computed(() =>
 
 .ltextarea.is-invalid {
   border-color: var(--c-danger);
-  box-shadow: 0 0 0 3px var(--c-danger-wash);
+  box-shadow: inset 0 0 0 1px var(--c-danger);
 }
 </style>

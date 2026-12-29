@@ -111,7 +111,6 @@ async function copyDiagnostics() {
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .lasync__panel--error {
@@ -124,7 +123,7 @@ async function copyDiagnostics() {
 
 .lasync__title {
   font-size: var(--fs-body);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-text);
 }
 

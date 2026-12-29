@@ -31,7 +31,6 @@ withDefaults(
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
   min-width: 0;
 }
 
@@ -65,11 +64,11 @@ withDefaults(
 
 .lstat__num {
   font-family: var(--f-display);
-  font-size: 26px;
-  font-weight: 700;
+  font-size: 30px;
+  font-weight: 400;
   font-variant-numeric: tabular-nums;
   color: var(--c-text);
-  letter-spacing: var(--ls-tight);
+  letter-spacing: var(--ls-display);
   text-align: right;
 }
 

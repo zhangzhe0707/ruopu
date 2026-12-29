@@ -74,9 +74,7 @@ async function submit() {
   display: grid;
   place-items: center;
   padding: var(--sp-8);
-  background:
-    radial-gradient(1000px 500px at 15% 0%, var(--c-accent-wash), transparent 60%),
-    var(--c-bg);
+  background: var(--c-bg);
 }
 
 .card {
@@ -101,7 +99,7 @@ async function submit() {
 .card h1 {
   font-family: var(--f-display);
   font-size: 26px;
-  font-weight: 700;
+  font-weight: 400;
   letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
   color: var(--c-text);

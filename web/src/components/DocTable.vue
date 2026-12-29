@@ -101,7 +101,7 @@ const spans = computed(() => {
   align-items: baseline;
   gap: var(--sp-3);
   font-size: var(--fs-sm);
-  font-weight: 600;
+  font-weight: 500;
 }
 
 .doctable__sheet,

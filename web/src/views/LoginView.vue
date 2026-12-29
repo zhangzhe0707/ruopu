@@ -334,7 +334,7 @@ async function submit() {
 
 .gate__title {
   font-size: var(--fs-lead);
-  font-weight: 600;
+  font-weight: 500;
   letter-spacing: var(--ls-display);
   line-height: var(--lh-tight);
 }

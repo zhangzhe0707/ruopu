@@ -374,7 +374,6 @@ onMounted(load)
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-2);
 }
 
 .reading__label {
@@ -388,8 +387,8 @@ onMounted(load)
   font-family: var(--f-display);
   font-variant-numeric: tabular-nums;
   font-size: 26px;
-  font-weight: 700;
-  letter-spacing: var(--ls-tight);
+  font-weight: 400;
+  letter-spacing: var(--ls-display);
   line-height: 1.2;
   color: var(--c-text);
 }
@@ -407,7 +406,6 @@ onMounted(load)
   border: 1px solid var(--c-line);
   border-radius: var(--r-2);
   background: var(--c-surface);
-  box-shadow: var(--shadow-1);
 }
 
 .filters {
@@ -438,7 +436,7 @@ onMounted(load)
 
 .filter.is-active {
   color: var(--c-text);
-  font-weight: 600;
+  font-weight: 500;
   background: var(--c-surface-3);
 }
 
@@ -533,7 +531,7 @@ onMounted(load)
 .starter__title {
   font-family: var(--f-display);
   font-size: var(--fs-title);
-  font-weight: 600;
+  font-weight: 500;
   color: var(--c-text);
 }
 

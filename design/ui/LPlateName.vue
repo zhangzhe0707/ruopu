@@ -27,7 +27,6 @@ withDefaults(
   border: 1px solid var(--c-groove-strong);
   border-radius: 0;
   background: var(--c-plate-2);
-  clip-path: polygon(0 0, calc(100% - var(--cut-plate)) 0, 100% var(--cut-plate), 100% 100%, 0 100%);
   font-family: var(--f-mono);
   font-size: var(--fs-meta);
   letter-spacing: 0.12em;

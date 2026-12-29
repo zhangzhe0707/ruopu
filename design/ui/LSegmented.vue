@@ -100,7 +100,6 @@ const groupLabelId = computed(() => (field?.labelId ? field.labelId : undefined)
 .lseg__item.is-active {
   background: var(--c-surface);
   color: var(--c-text);
-  font-weight: 600;
-  box-shadow: var(--shadow-1);
+  font-weight: 500;
 }
 </style>

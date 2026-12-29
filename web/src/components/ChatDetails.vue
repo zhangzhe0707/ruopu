@@ -212,6 +212,10 @@ function cleanRef(title: string, ref: string): string {
   background: var(--c-accent-wash);
 }
 
+.cdetail__run:active {
+  background: var(--c-accent-wash-2);
+}
+
 .cdetail__run-label {
   font-size: var(--fs-meta);
   color: var(--c-text-mute);

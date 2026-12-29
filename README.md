@@ -225,6 +225,7 @@ FDE 工具单测、五道设计审计（主题/无障碍/界面质量/动效/弹
 | --- | --- |
 | [docs/README.md](docs/README.md) | 文档总索引与阅读路径 |
 | [docs/architecture.md](docs/architecture.md) | 架构、组件、关键设计取舍 |
+| [docs/design-system.md](docs/design-system.md) | 设计系统（OpenDesign · IBM 参考）与令牌口径 |
 | [docs/deployment.md](docs/deployment.md) | 私有化与离线安装 |
 | [docs/configuration.md](docs/configuration.md) | 环境变量清单 |
 | [docs/security.md](docs/security.md) | 租户隔离、认证、密钥、RLS |
