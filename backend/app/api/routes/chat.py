@@ -2,11 +2,12 @@
 
 from __future__ import annotations
 
-from fastapi import APIRouter, Depends, Query
+from fastapi import APIRouter, Depends, Query, Request
 from pydantic import BaseModel, Field
 from sqlalchemy.orm import Session
 
 from app.api.deps import Principal, current_principal, db_session
+from app.core.request_timing import REQUEST_STARTED_KEY
 from app.services import chat as chat_service
 
 router = APIRouter()
@@ -65,6 +66,7 @@ def get_session(
 def send_message(
     chat_id: str,
     payload: MessageIn,
+    request: Request,
     session: Session = Depends(db_session),
     principal: Principal = Depends(current_principal),
 ) -> dict:
@@ -74,6 +76,8 @@ def send_message(
         payload.content,
         use_knowledge=payload.use_knowledge,
         top_k=payload.top_k,
+        # 截止时间从 HTTP 入口算起：包含鉴权、会话读取等前置查询的等待
+        request_started=getattr(request.state, REQUEST_STARTED_KEY, None),
     )
 
 
@@ -120,4 +124,3 @@ def resume(
     result = chat_service.resume_after_approval(session, chat_id, payload.approval_id, payload.decision)
     session.commit()
     return result
-

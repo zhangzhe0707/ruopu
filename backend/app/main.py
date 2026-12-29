@@ -21,6 +21,7 @@ from app.core.errors import (
     sanitized_validation_errors,
 )
 from app.core.migrations import ensure_schema
+from app.core.request_timing import RequestTimingMiddleware
 
 logger = logging.getLogger("ruopu")
 
@@ -218,6 +219,9 @@ def create_app() -> FastAPI:
         allow_methods=["*"],
         allow_headers=["*"],
     )
+    # 最后添加的中间件最外层：时间戳早于鉴权依赖与路由处理，请求截止时间
+    # 因此覆盖会话读取、检索等全部前置等待（复测：chat_sessions 阻塞曾不计入）。
+    app.add_middleware(RequestTimingMiddleware)
     app.include_router(api_router)
 
     @app.exception_handler(AppError)

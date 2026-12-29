@@ -166,8 +166,12 @@ def test_task_usage_and_cost_are_aggregated_per_chat_session(client):
 
 
 def test_turn_skips_model_when_request_deadline_exceeded(client, monkeypatch):
-    """请求在进入模型前已等待超过上限（典型：数据库冻结后恢复）：不再调用模型。"""
+    """会话读取阶段的等待必须计入截止时间（复测：chat_sessions 阻塞时曾照常调模型）。
 
+    截止时间从 HTTP 入口算起；会话表被锁、会话查询阻塞的时间同样属于请求耗时。
+    """
+
+    from app.core import request_timing
     from app.services import agent_client, chat as chat_service
 
     owner = register_tenant(client, email="chat-deadline@acme.test", tenant_name="DEADLINE")
@@ -182,8 +186,18 @@ def test_turn_skips_model_when_request_deadline_exceeded(client, monkeypatch):
 
     monkeypatch.setattr(agent_client, "run_turn", _should_not_run)
 
-    ticks = iter([1000.0, 1000.0 + 999.0])
-    monkeypatch.setattr(chat_service, "_monotonic", lambda: next(ticks, 9999.0))
+    clock = {"now": 1000.0}
+    monkeypatch.setattr(request_timing, "_monotonic", lambda: clock["now"])
+    monkeypatch.setattr(chat_service, "_monotonic", lambda: clock["now"])
+    real_get_session = chat_service.get_session
+
+    def slow_get_session(session, target_id):
+        row = real_get_session(session, target_id)
+        # 模拟 chat_sessions 表被 ACCESS EXCLUSIVE 锁住 999 秒
+        clock["now"] += 999.0
+        return row
+
+    monkeypatch.setattr(chat_service, "get_session", slow_get_session)
 
     response = client.post(
         f"/api/chat/sessions/{chat_id}/messages",
@@ -198,3 +212,89 @@ def test_turn_skips_model_when_request_deadline_exceeded(client, monkeypatch):
     assert last["role"] == "assistant"
     assert last["status"] == "failed"
     assert "未执行" in (last["error"] or "")
+
+
+def test_deadline_counts_wait_during_knowledge_search(client, monkeypatch):
+    """检索阶段的等待同样计入截止时间：不能只盯住会话读取之后的那一段。"""
+
+    from app.core import request_timing
+    from app.services import agent_client, chat as chat_service, knowledge
+
+    owner = register_tenant(client, email="chat-deadline2@acme.test", tenant_name="DEADLINE2")
+    headers = auth_headers(owner)
+    chat_id = _chat(client, headers, "检索等待")
+
+    called = {"run_turn": 0}
+
+    def _should_not_run(*args, **kwargs):
+        called["run_turn"] += 1
+        raise AssertionError("超过截止时间后不应再调用模型")
+
+    monkeypatch.setattr(agent_client, "run_turn", _should_not_run)
+
+    clock = {"now": 2000.0}
+    monkeypatch.setattr(request_timing, "_monotonic", lambda: clock["now"])
+    monkeypatch.setattr(chat_service, "_monotonic", lambda: clock["now"])
+    real_search = knowledge.search
+
+    def slow_search(*args, **kwargs):
+        clock["now"] += 999.0
+        return real_search(*args, **kwargs)
+
+    monkeypatch.setattr(knowledge, "search", slow_search)
+
+    response = client.post(
+        f"/api/chat/sessions/{chat_id}/messages",
+        headers=headers,
+        json={"content": "检索被拖慢的一问", "use_knowledge": True},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["turn_status"] == "failed"
+    assert called["run_turn"] == 0
+
+
+def test_deadline_starts_at_http_entry_including_auth_lookup(client, monkeypatch):
+    """鉴权阶段的等待（users / tenants 查询被锁）也计入截止时间。
+
+    计时若从聊天服务内部开始，鉴权依赖里的查询阻塞会被漏掉；时间戳必须来自
+    HTTP 入口的中间件并经路由传进服务。
+    """
+
+    from app.core import request_timing
+    from app.services import agent_client, auth as auth_service, chat as chat_service
+
+    owner = register_tenant(client, email="chat-deadline3@acme.test", tenant_name="DEADLINE3")
+    headers = auth_headers(owner)
+    chat_id = _chat(client, headers, "鉴权等待")
+
+    called = {"run_turn": 0}
+
+    def _should_not_run(*args, **kwargs):
+        called["run_turn"] += 1
+        raise AssertionError("超过截止时间后不应再调用模型")
+
+    monkeypatch.setattr(agent_client, "run_turn", _should_not_run)
+
+    clock = {"now": 3000.0}
+    monkeypatch.setattr(request_timing, "_monotonic", lambda: clock["now"])
+    monkeypatch.setattr(chat_service, "_monotonic", lambda: clock["now"])
+    real_principal = auth_service.principal_from_token
+
+    def slow_principal(session, token):
+        result = real_principal(session, token)
+        # 模拟鉴权查询（users / tenants）被锁住 999 秒：发生在进入聊天服务之前
+        clock["now"] += 999.0
+        return result
+
+    monkeypatch.setattr(auth_service, "principal_from_token", slow_principal)
+
+    response = client.post(
+        f"/api/chat/sessions/{chat_id}/messages",
+        headers=headers,
+        json={"content": "鉴权被拖慢的一问", "use_knowledge": False},
+    )
+    assert response.status_code == 200, response.text
+    body = response.json()
+    assert body["turn_status"] == "failed"
+    assert called["run_turn"] == 0

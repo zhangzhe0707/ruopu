@@ -127,6 +127,23 @@
 - SQLite：412 passed / 10 skipped；PostgreSQL 16 + pgvector + RLS：422 passed / 0 failed；
 - 黄金用例集 62 条（core 51 / live 8 / model 3，20 条 P0），core 51/51 通过。
 
+### 2026-12-29 请求截止时间收口：计时提前到 HTTP 入口
+
+- 复测遗漏：`chat.py` 先读取会话（`get_session`）再开始计时。用真实 PostgreSQL 表锁
+  把 `chat_sessions` 阻塞 3.25 秒（`CHAT_TURN_DEADLINE_SECONDS=2`）时，仍调用了 1 次模型；
+  鉴权查询被锁同理。客户端 1.5 秒超时断开后，恢复时用户/助手消息都变成了 `complete`。
+- 新增 `backend/app/core/request_timing.py` 的 `RequestTimingMiddleware`（纯 ASGI，不包裹
+  响应体）：在 HTTP 入口把单调时钟写入 `scope["state"]`；`POST /chat/sessions/{id}/messages`
+  路由把 `request_started` 传入 `chat_service.send_message()`；服务层被直接调用时退化为
+  进入函数时刻。
+- 进入模型调用前的检查改为对比 `started_at`，覆盖鉴权、会话读取、检索、写库的全部等待；
+  超过上限时不再调用模型，回合落 `failed` 并写明「本轮未执行」。
+- 单测：原截止时间用例改为模拟 `chat_sessions` 读取阻塞；新增「检索等待计入截止时间」
+  「鉴权查询等待计入截止时间（时间戳必须来自 HTTP 入口）」两条；`G-DB-02` 下限 5 → 7。
+- 真实 PostgreSQL 表锁复验 26/26：`chat_messages` / `chat_sessions` / `users` 各锁 3.25 秒，
+  模型调用均为 0；客户端 1.5 秒超时断开后消息落 `failed` 且模型 0 次；被拦下后同一会话
+  仍可继续正常对话。
+
 ## [0.2.0] - 2026-12-26
 
 首个公开版本。合并了产品主线与 FDE 实施部署平台分支。

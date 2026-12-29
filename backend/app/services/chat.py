@@ -208,7 +208,11 @@ def send_message(
     *,
     use_knowledge: bool = True,
     top_k: int = 3,
+    request_started: float | None = None,
 ) -> dict:
+    # 截止时间起点：优先用 HTTP 入口记录的单调时钟（包含鉴权、会话读取等
+    # 前置查询的等待）；直接调用服务层（测试/脚本）时退化为进入本函数的时刻。
+    started_at = _monotonic() if request_started is None else float(request_started)
     require_role(session, "member")
     context = require(session)
     chat = get_session(session, chat_id)
@@ -223,7 +227,6 @@ def send_message(
     if len(text) > limit:
         raise ValidationError(f"消息过长：最多 {limit} 字符，当前 {len(text)} 字符")
     turn_started = datetime.now(timezone.utc)
-    request_started = _monotonic()
 
     with _lock:
         if chat.id in _inflight:
@@ -297,7 +300,7 @@ def send_message(
                 # 请求截止时间：进入模型调用前先看这一请求已经等了多久。数据库被冻结
                 # 时请求会卡在检索/写库上直到恢复，客户端早已超时放弃——此时不再调用模型。
                 deadline_seconds = float(get_settings().chat_turn_deadline_seconds)
-                waited = _monotonic() - request_started
+                waited = _monotonic() - started_at
                 if deadline_seconds > 0 and waited > deadline_seconds:
                     raise _RequestDeadlineExceeded(waited, deadline_seconds)
                 turn = agent_client.run_turn(

@@ -102,7 +102,7 @@ Windows 开发机可以用用户环境变量 `HAIMACLOUD_API_HOST` 与 `HAIMACLO
 | `TENANT_MAX_CONCURRENCY` | `2` | 每租户同时进行回合计上限（超出 429 `tenant_busy`） |
 | `TURN_TIMEOUT_MS` | `90000` | 单回合硬超时 |
 | `TURN_MAX_OUTPUT_BYTES` | `4194304` | 单回合输出上限 |
-| `CHAT_TURN_DEADLINE_SECONDS` | `120` | 对话请求进入模型调用前的等待上限；超过即视为客户端已放弃，不再调用模型 |
+| `CHAT_TURN_DEADLINE_SECONDS` | `120` | 对话请求从 HTTP 入口到进入模型调用前的等待上限（含鉴权、会话读取、检索、写库）；超过即视为客户端已放弃，不再调用模型 |
 
 ## 8. 可选能力
 
